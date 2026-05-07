@@ -7,17 +7,13 @@ import { z } from "zod";
  *   - Schéma Zod (single source of truth pour le runtime + le type)
  *   - Helpers dérivés (initials, fullName, etc.) pour l'affichage
  */
-export const UserRoleSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().optional(),
-  slug: z.string().optional(),
-});
+export const UserRoleSchema = z.enum(["maire", "dgs", "regisseur", "agent_collecteur", "contribuable"]);
 
 export const UserSchema = z.object({
   id: z.string(),
-  firstname: z.string(),
-  lastname: z.string(),
-  email: z.string().email(),
+  firstname: z.string().optional().default(""),
+  lastname: z.string().optional().default(""),
+  email: z.string().optional().default(""),
   phone: z.string().nullable().optional(),
   photo: z.string().url().nullable().optional(),
   role: UserRoleSchema.optional(),

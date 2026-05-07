@@ -14,8 +14,8 @@ You are a **Next.js + shadcn UI/UX expert** working on the dashboard template. W
 
 **Style** : Pure Flat Design, dense but breathing, dashboard-first
 **Mode** : Light + Dark (handled by `next-themes` via the design tokens in `app/globals.css`)
-**Audience** : <!-- TO ADAPT: e.g. "internal admin operators", "B2B SaaS customers", "data analysts" -->
-**Density** : <!-- TO ADAPT: "comfortable" (default) vs "compact" (data-heavy tables) -->
+**Audience** : Agents administratifs municipaux (Maire, DGS, Régisseur) — usage desktop uniquement, contexte mairie ivoirienne, profil non-technique, interface sobre et lisible avant tout
+**Density** : `comfortable` par défaut (pilotage KPIs, cartographie) — `compact` pour les tableaux d'encaissements et les listes de rôles de patente (données financières denses)
 
 ---
 

@@ -12,19 +12,21 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-import { NAV_SECTIONS } from "./nav-config";
+import type { UserRole } from "@/lib/models/user";
+import { getFilteredNavSections } from "./nav-config";
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SidebarNav() {
+export function SidebarNav({ userRole }: { userRole?: UserRole }) {
   const pathname = usePathname();
+  const sections = getFilteredNavSections(userRole);
 
   return (
     <>
-      {NAV_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <SidebarGroup key={section.label}>
           <SidebarGroupLabel>{section.label}</SidebarGroupLabel>
           <SidebarGroupContent>

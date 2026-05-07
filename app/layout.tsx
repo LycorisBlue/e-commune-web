@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Console interne",
+  title: "E-Commune — Mairie de Séguéla",
+  description: "Console de gestion fiscale et de suivi des recettes municipales",
 };
 
 export default function RootLayout({

@@ -33,7 +33,7 @@ export function UserMenu({ user, accountHref = ROUTES.account }: UserMenuProps) 
     });
   };
 
-  const roleLabel = user.role?.name;
+  const roleLabel = user.role;
 
   return (
     <DropdownMenu>

@@ -18,7 +18,7 @@ export default async function DashboardLayout({
 
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar userRole={session.user.role} />
       <SidebarInset>
         <AppHeader user={session.user} />
         <div className="flex flex-1 flex-col">{children}</div>

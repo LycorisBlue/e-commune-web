@@ -11,14 +11,15 @@
  *      appels DIRECTS à l'API (déconseillé : passer par /api/proxy)
  */
 
-export const API_BASE_URL =
-  process.env.API_BASE_URL ?? "http://localhost:8000/v1";
+const rawBaseUrl = process.env.API_BASE_URL ?? "http://localhost:3005/v1";
+export const API_BASE_URL = rawBaseUrl.endsWith("/v1") || rawBaseUrl.endsWith("/v1/")
+  ? rawBaseUrl
+  : `${rawBaseUrl}/v1`;
 
 export const API_TIMEOUT_MS = 30_000;
 
 // ---------------------------------------------------------------------------
-// Auth — exemple de groupe d'endpoints.
-// Dupliquer ce pattern pour chaque domaine fonctionnel (Users, Catalog, ...).
+// Auth
 // ---------------------------------------------------------------------------
 export const AUTH_ENDPOINTS = {
   login: "/auth/login",
@@ -32,3 +33,80 @@ export const AUTH_PUBLIC_PATHS: ReadonlySet<string> = new Set<string>([
   AUTH_ENDPOINTS.login,
   AUTH_ENDPOINTS.refresh,
 ]);
+
+// ---------------------------------------------------------------------------
+// E-Commune Endpoints
+// ---------------------------------------------------------------------------
+export const DASHBOARD_ENDPOINTS = {
+  kpis: "/dashboard/kpis",
+  evolution: "/dashboard/evolution",
+  parAgent: "/dashboard/par-agent",
+  parZone: "/dashboard/par-zone",
+  parTypeTaxe: "/dashboard/par-type-taxe",
+} as const;
+
+export const ENCAISSEMENT_ENDPOINTS = {
+  list: "/encaissements",
+  create: "/encaissements",
+  getById: (id: string) => `/encaissements/${id}`,
+  valider: (id: string) => `/encaissements/${id}/valider`,
+  rejeter: (id: string) => `/encaissements/${id}/rejeter`,
+  recu: (id: string) => `/encaissements/${id}/recu`,
+  queueValidation: "/encaissements/queue-validation",
+  rapprochement: "/encaissements/rapprochement",
+} as const;
+
+export const CONTRIBUABLE_ENDPOINTS = {
+  list: "/contribuables",
+  search: "/contribuables/search",
+  map: "/contribuables/map",
+  getById: (id: string) => `/contribuables/${id}`,
+  create: "/contribuables",
+  update: (id: string) => `/contribuables/${id}`,
+  createCompte: (id: string) => `/contribuables/${id}/compte`,
+  manageTaxes: (id: string) => `/contribuables/${id}/taxes`,
+  mePaiements: "/contribuables/me/paiements",
+  qr: (id: string) => `/contribuables/${id}/qr`,
+  scan: "/contribuables/scan",
+} as const;
+
+export const TYPES_TAXES_ENDPOINTS = {
+  list: "/types-taxes",
+  getById: (id: string) => `/types-taxes/${id}`,
+  create: "/types-taxes",
+  update: (id: string) => `/types-taxes/${id}`,
+  deactivate: (id: string) => `/types-taxes/${id}`,
+} as const;
+
+export const PATENTE_ENDPOINTS = {
+  roles: "/patente/roles",
+  generate: "/patente/roles/generate",
+  updateRole: (id: string) => `/patente/roles/${id}`,
+} as const;
+
+export const EXPORT_ENDPOINTS = {
+  sigcot: "/export/sigcot",
+} as const;
+
+export const UPLOAD_ENDPOINTS = {
+  pieceIdentite: "/upload/piece-identite",
+} as const;
+
+export const AGENTS_ENDPOINTS = {
+  list: "/agents",
+  zones: "/agents/zones",
+  getById: (id: string) => `/agents/${id}`,
+  create: "/agents",
+  update: (id: string) => `/agents/${id}`,
+  deactivate: (id: string) => `/agents/${id}/deactivate`,
+  reactivate: (id: string) => `/agents/${id}/reactivate`,
+  stats: (id: string) => `/agents/${id}/stats`,
+} as const;
+
+export const AUDIT_ENDPOINTS = {
+  list: "/audit-logs",
+} as const;
+
+export const ALERTES_ENDPOINTS = {
+  list: "/alertes",
+} as const;
