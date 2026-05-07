@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, getHomeRoute } from "@/lib/routes";
 import { ApiException } from "@/lib/api/exceptions";
 import { authService } from "@/lib/services/auth";
 
@@ -20,11 +20,6 @@ export interface LoginFormState {
   error: string | null;
   fieldErrors: Record<string, string[]> | null;
 }
-
-export const loginInitialState: LoginFormState = {
-  error: null,
-  fieldErrors: null,
-};
 
 export async function loginAction(
   _prevState: LoginFormState,
@@ -48,6 +43,7 @@ export async function loginAction(
 
     await setTokens({ accessToken, refreshToken });
     await setSession({ user });
+    redirect(getHomeRoute(user.role));
   } catch (err) {
     if (err instanceof ApiException) {
       return {
@@ -61,7 +57,6 @@ export async function loginAction(
     };
   }
 
-  redirect(ROUTES.dashboard);
 }
 
 export async function logoutAction(): Promise<void> {

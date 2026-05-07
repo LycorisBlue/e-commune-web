@@ -1,0 +1,759 @@
+{
+  "info": {
+    "_postman_id": "ec0mmune-api-seguéla-2026",
+    "name": "E-Commune API — Séguéla",
+    "description": "Collection complète de l'API E-Commune.\n\n**Variables à connaître :**\n- `baseUrl` → `http://localhost:3005/v1`\n- `token` → rempli automatiquement par les requêtes Login\n- `refresh_token` → rempli automatiquement\n- `contribuable_token` → rempli par « Login — Contribuable »\n\n**Ordre recommandé au premier lancement :**\n1. Lancer le serveur (`npm start`)\n2. Exécuter un des logins selon le rôle désiré\n3. Le token est injecté automatiquement dans toutes les requêtes suivantes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",            "value": "http://localhost:3005/v1", "type": "string" },
+    { "key": "token",              "value": "",                          "type": "string" },
+    { "key": "refresh_token",      "value": "",                          "type": "string" },
+    { "key": "contribuable_token", "value": "",                          "type": "string" },
+    { "key": "contribuable_id",    "value": "22222222-0000-0000-0000-000000000001", "type": "string" },
+    { "key": "encaissement_id",    "value": "33333333-0000-0000-0000-000000000001", "type": "string" },
+    { "key": "role_patente_id",    "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentification — accès token (15 min) + refresh token (7 jours)",
+      "item": [
+        {
+          "name": "Login — Agent collecteur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Token sauvegardé — rôle :', b.user.role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"agent1@ecommune.ci\",\n  \"password\": \"admin1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Rôle : `agent_collecteur`\nIdentifiants seed : agent1@ecommune.ci / admin1234"
+          }
+        },
+        {
+          "name": "Login — Maire",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Token sauvegardé — rôle :', b.user.role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"maire@ecommune.ci\",\n  \"password\": \"admin1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Rôle : `maire` — accès dashboard KPIs, carte, encaissements (lecture)"
+          }
+        },
+        {
+          "name": "Login — DGS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Token sauvegardé — rôle :', b.user.role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dgs@ecommune.ci\",\n  \"password\": \"admin1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Rôle : `dgs` — même accès que maire"
+          }
+        },
+        {
+          "name": "Login — Régisseur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Token sauvegardé — rôle :', b.user.role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"regisseur@ecommune.ci\",\n  \"password\": \"admin1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Rôle : `regisseur` — encaissements (liste), patente, export SIGCOT"
+          }
+        },
+        {
+          "name": "Login — Contribuable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('contribuable_token', b.access_token);",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Token contribuable sauvegardé — IUC :', b.user.email);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"SEG-2024-0001\",\n  \"password\": \"1234\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Identifiant = IUC du contribuable (pas d'email)\nPIN = code défini lors de la création du compte\n\nSeed : SEG-2024-0001 / 1234"
+          }
+        },
+        {
+          "name": "Refresh token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const b = pm.response.json();",
+                  "  pm.collectionVariables.set('token', b.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', b.refresh_token);",
+                  "  console.log('Tokens renouvelés');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Rotation automatique : l'ancien refresh token est révoqué, un nouveau est émis"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "logout"]
+            },
+            "description": "Révoque le refresh token. Réponse 204 No Content."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contribuables",
+      "description": "Gestion des contribuables (recensement, fiches, localisation GPS)",
+      "item": [
+        {
+          "name": "Liste paginée",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables"],
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Tous les rôles authentifiés. Paramètres optionnels : `search`, `page`, `limit`."
+          }
+        },
+        {
+          "name": "Liste avec recherche",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables?search=Koné&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables"],
+              "query": [
+                { "key": "search", "value": "Koné" },
+                { "key": "page",   "value": "1" },
+                { "key": "limit",  "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recherche rapide (autocomplete)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/search?q=SEG",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "search"],
+              "query": [{ "key": "q", "value": "SEG" }]
+            },
+            "description": "Rôle requis : `agent_collecteur`. Min 2 caractères. Max 20 résultats."
+          }
+        },
+        {
+          "name": "Carte GeoJSON",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/map",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "map"]
+            },
+            "description": "Rôles requis : `maire` ou `dgs`.\nRetourne un GeoJSON FeatureCollection avec `statut_paiement` (vert/rouge) selon le dernier paiement < 30 jours."
+          }
+        },
+        {
+          "name": "Mes paiements (contribuable)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{contribuable_token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/me/paiements",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "me", "paiements"]
+            },
+            "description": "Rôle requis : `contribuable` uniquement.\nUtilise `{{contribuable_token}}` — exécuter « Login — Contribuable » en premier.\n\nRetourne : fiche contribuable + historique encaissements + rôles de patente."
+          }
+        },
+        {
+          "name": "Détail contribuable",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/{{contribuable_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "{{contribuable_id}}"]
+            },
+            "description": "Variable `contribuable_id` = 22222222-0000-0000-0000-000000000001 (seed)"
+          }
+        },
+        {
+          "name": "Créer contribuable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('contribuable_id', pm.response.json().id);",
+                  "  console.log('Nouveau contribuable_id sauvegardé');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"iuc\": \"SEG-2024-0099\",\n  \"nom\": \"Nouveau Contribuable Test\",\n  \"type_activite\": \"commerce_general\",\n  \"nif_cni\": \"CI-0099999\",\n  \"zone\": \"Zone Test\",\n  \"localisation\": {\n    \"longitude\": -6.1300,\n    \"latitude\": 7.9680\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contribuables",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables"]
+            },
+            "description": "Rôle requis : `agent_collecteur`.\nChamps obligatoires : `iuc`, `nom`, `type_activite`.\n409 si l'IUC existe déjà."
+          }
+        },
+        {
+          "name": "Modifier contribuable",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Koné Dramane (modifié)\",\n  \"zone\": \"Marché Central — Stand 12\",\n  \"localisation\": {\n    \"longitude\": -6.1320,\n    \"latitude\": 7.9673\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/{{contribuable_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "{{contribuable_id}}"]
+            },
+            "description": "Rôle requis : `agent_collecteur`. Tous les champs sont optionnels (PATCH partiel)."
+          }
+        },
+        {
+          "name": "Créer compte portail (contribuable)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"5678\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/contribuables/{{contribuable_id}}/compte",
+              "host": ["{{baseUrl}}"],
+              "path": ["contribuables", "{{contribuable_id}}", "compte"]
+            },
+            "description": "Rôles requis : `agent_collecteur` ou `regisseur`.\nCrée un compte utilisateur avec l'IUC comme identifiant de connexion.\n409 si un compte existe déjà pour ce contribuable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Encaissements",
+      "description": "Collecte des taxes (marché journalier et patente)",
+      "item": [
+        {
+          "name": "Liste encaissements",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/encaissements?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["encaissements"],
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Rôles requis : `regisseur`, `maire` ou `dgs`."
+          }
+        },
+        {
+          "name": "Liste avec filtres date/agent",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/encaissements?from=2026-05-01T00:00:00Z&to=2026-05-31T23:59:59Z&agent_id=11111111-0000-0000-0000-000000000001",
+              "host": ["{{baseUrl}}"],
+              "path": ["encaissements"],
+              "query": [
+                { "key": "from",     "value": "2026-05-01T00:00:00Z" },
+                { "key": "to",       "value": "2026-05-31T23:59:59Z" },
+                { "key": "agent_id", "value": "11111111-0000-0000-0000-000000000001" }
+              ]
+            },
+            "description": "Filtres optionnels : `from`, `to` (ISO 8601), `agent_id` (UUID)"
+          }
+        },
+        {
+          "name": "Détail encaissement",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/encaissements/{{encaissement_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["encaissements", "{{encaissement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Créer encaissement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('encaissement_id', pm.response.json().id);",
+                  "  console.log('Nouvel encaissement_id sauvegardé');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contribuable_id\": \"22222222-0000-0000-0000-000000000002\",\n  \"montant\": 2500,\n  \"type_taxe\": \"marche_journalier\",\n  \"date_encaissement\": \"2026-05-04T09:00:00.000Z\",\n  \"sync_id\": \"sync-postman-test-001\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encaissements",
+              "host": ["{{baseUrl}}"],
+              "path": ["encaissements"]
+            },
+            "description": "Rôle requis : `agent_collecteur`.\n`sync_id` optionnel — utilisé pour la déduplication offline.\n`date_encaissement` optionnel — défaut : NOW()."
+          }
+        },
+        {
+          "name": "Créer encaissement — Patente",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contribuable_id\": \"22222222-0000-0000-0000-000000000003\",\n  \"montant\": 50000,\n  \"type_taxe\": \"patente\",\n  \"date_encaissement\": \"2026-05-04T10:00:00.000Z\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/encaissements",
+              "host": ["{{baseUrl}}"],
+              "path": ["encaissements"]
+            },
+            "description": "Exemple avec `type_taxe: patente` — montant plus élevé (pénalité 100% loi 2003-489)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patente",
+      "description": "Gestion des rôles de patente communale (loi 2003-489 — pénalité 100%)",
+      "item": [
+        {
+          "name": "Liste rôles de patente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  if (data && data.length > 0) {",
+                  "    pm.collectionVariables.set('role_patente_id', data[0].id);",
+                  "    console.log('role_patente_id sauvegardé :', data[0].id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/patente/roles?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["patente", "roles"],
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Rôle requis : `regisseur`.\nSauvegarde automatiquement le premier `role_patente_id`."
+          }
+        },
+        {
+          "name": "Liste rôles — filtre statut",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/patente/roles?statut=en_attente",
+              "host": ["{{baseUrl}}"],
+              "path": ["patente", "roles"],
+              "query": [{ "key": "statut", "value": "en_attente" }]
+            },
+            "description": "Valeurs possibles : `en_attente`, `paye`, `en_retard`"
+          }
+        },
+        {
+          "name": "Générer rôles du mois courant",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/patente/roles/generate",
+              "host": ["{{baseUrl}}"],
+              "path": ["patente", "roles", "generate"]
+            },
+            "description": "Rôle requis : `regisseur`.\nCrée un rôle de patente pour chaque contribuable actif du mois en cours.\nIdempotent — ne duplique pas si déjà généré pour ce mois."
+          }
+        },
+        {
+          "name": "Mettre à jour statut rôle",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"paye\",\n  \"encaissement_id\": \"{{encaissement_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/patente/roles/{{role_patente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["patente", "roles", "{{role_patente_id}}"]
+            },
+            "description": "Rôle requis : `regisseur`.\nStatuts : `en_attente`, `paye`, `en_retard`.\n`encaissement_id` optionnel — lien avec l'encaissement correspondant."
+          }
+        },
+        {
+          "name": "Marquer en retard (pénalité)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"en_retard\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/patente/roles/{{role_patente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["patente", "roles", "{{role_patente_id}}"]
+            },
+            "description": "Déclenche l'application de la pénalité 100% (loi 2003-489)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "description": "Indicateurs de performance — réservé Maire et DGS",
+      "item": [
+        {
+          "name": "KPIs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/kpis",
+              "host": ["{{baseUrl}}"],
+              "path": ["dashboard", "kpis"]
+            },
+            "description": "Rôles requis : `maire` ou `dgs`.\nRetourne : total encaissé (jour/mois), nombre de contribuables, taux de recouvrement patente, montant en attente."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Export",
+      "description": "Export SIGCOT (fichier Excel pour le ministère)",
+      "item": [
+        {
+          "name": "Export SIGCOT — Excel",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/export/sigcot?from=2026-05-01&to=2026-05-31",
+              "host": ["{{baseUrl}}"],
+              "path": ["export", "sigcot"],
+              "query": [
+                { "key": "from", "value": "2026-05-01" },
+                { "key": "to",   "value": "2026-05-31" }
+              ]
+            },
+            "description": "Rôle requis : `regisseur`.\nRetourne un fichier `.xlsx` (Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet).\n\nDans Postman, cliquer « Save response » pour télécharger le fichier."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sync (mobile offline)",
+      "description": "Synchronisation batch depuis l'app mobile Flutter — idempotent",
+      "item": [
+        {
+          "name": "Sync offline — batch complet",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contribuables\": [\n    {\n      \"iuc\": \"SEG-2024-SYNC-01\",\n      \"nom\": \"Diallo Offline Test\",\n      \"type_activite\": \"artisanat\",\n      \"zone\": \"Quartier Sud\",\n      \"longitude\": -6.1400,\n      \"latitude\": 7.9600\n    }\n  ],\n  \"encaissements\": [\n    {\n      \"sync_id\": \"offline-sync-postman-001\",\n      \"contribuable_iuc\": \"SEG-2024-0002\",\n      \"montant\": 2500,\n      \"type_taxe\": \"marche_journalier\",\n      \"date_encaissement\": \"2026-05-04T07:30:00.000Z\"\n    },\n    {\n      \"sync_id\": \"offline-sync-postman-002\",\n      \"contribuable_iuc\": \"SEG-2024-0003\",\n      \"montant\": 2500,\n      \"type_taxe\": \"marche_journalier\",\n      \"date_encaissement\": \"2026-05-04T08:15:00.000Z\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["sync"]
+            },
+            "description": "Rôle requis : `agent_collecteur`.\nTraitement idempotent :\n- `contribuable.iuc` unique → INSERT IGNORE\n- `encaissement.sync_id` unique → INSERT IGNORE\n\nRetourne `{ created: { contribuables, encaissements }, skipped }`"
+          }
+        },
+        {
+          "name": "Sync idempotent (doublon — doit skipper)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contribuables\": [],\n  \"encaissements\": [\n    {\n      \"sync_id\": \"sync-offline-001\",\n      \"contribuable_iuc\": \"SEG-2024-0001\",\n      \"montant\": 9999,\n      \"type_taxe\": \"marche_journalier\",\n      \"date_encaissement\": \"2026-05-04T07:00:00.000Z\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["sync"]
+            },
+            "description": "Le `sync_id: sync-offline-001` est déjà en base (seed).\nDoit retourner `created.encaissements: 0, skipped: 1` — le montant 9999 ne doit PAS être inséré."
+          }
+        },
+        {
+          "name": "Sync minimal (encaissements seuls)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"encaissements\": [\n    {\n      \"contribuable_iuc\": \"SEG-2024-0004\",\n      \"montant\": 2500,\n      \"type_taxe\": \"marche_journalier\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sync",
+              "host": ["{{baseUrl}}"],
+              "path": ["sync"]
+            },
+            "description": "Sans `sync_id` → pas de protection doublon côté serveur (l'app mobile doit en générer un)."
+          }
+        }
+      ]
+    }
+  ]
+}

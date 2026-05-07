@@ -41,7 +41,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       });
 
       if (!res.ok) {
-        await clearTokens();
+        await clearTokens().catch(() => {});
         return false;
       }
 
@@ -62,14 +62,20 @@ export async function refreshAccessToken(): Promise<boolean> {
           : refreshToken;
 
       if (!newAccess) {
-        await clearTokens();
+        await clearTokens().catch(() => {});
         return false;
       }
 
-      await setTokens({ accessToken: newAccess, refreshToken: newRefresh });
-      return true;
+      try {
+        await setTokens({ accessToken: newAccess, refreshToken: newRefresh });
+        return true;
+      } catch {
+        // Cookie writes forbidden outside Server Actions (Server Component context).
+        // Token refreshed but couldn't be persisted — caller gets 401.
+        return false;
+      }
     } catch {
-      await clearTokens();
+      await clearTokens().catch(() => {});
       return false;
     } finally {
       inflight = null;

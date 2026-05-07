@@ -263,10 +263,63 @@ If a box is missing, do not move to implementation. Iterate on the blueprint.
 
 ---
 
-## 🔄 Per-project customization
+## 🔄 Per-project customization — E-Commune Back-office
 
-Adapt to each new project:
-1. **Disposition patterns** : add / remove based on app type (analytics, CRM, marketplace, internal tool)
-2. **Edge cases** : add domain-specific ones (e.g. "user not authorized for this entity", "data being recomputed")
-3. **Accessibility** : add specific constraints (keyboard-only operators, screen-reader heavy users, low vision)
-4. **Forbidden patterns** : if the project rejects modals or full-page forms, note it here
+### Audience
+Agents administratifs municipaux (Maire, DGS, Régisseur) — desktop uniquement, profil non-technique, contexte mairie ivoirienne. Privilégier la lisibilité et la clarté sur la densité.
+
+### Disposition patterns supplémentaires
+
+#### KPI Dashboard (vue Maire)
+```
+Page header (titre "Tableau de bord" + date/période courante)
+─────────────────────
+KPI grid — 3 cards : Recettes du jour / Taux de recouvrement / Contribuables recensés
+─────────────────────
+Barre de progression : recouvrement vs objectif mensuel (avec % et montant)
+─────────────────────
+[Raccourci vers Carte et Encaissements]
+```
+
+#### Encaissements par agent (vue Régisseur)
+```
+Page header (titre + filtre date + bouton "Exporter SIGCOT")
+─────────────────────
+Résumé journalier : total encaissé tous agents confondus (card en haut)
+─────────────────────
+Table dense : date | agent | contribuable | montant | statut
+  (tri par agent, filtrable par date)
+─────────────────────
+Sous-total par agent (sticky footer de groupe ou ligne de rupture)
+─────────────────────
+Pagination (si > 50 lignes)
+```
+
+#### Module Patente / Rôles
+```
+Page header (titre + bouton "Générer les avis")
+─────────────────────
+Filtre : statut (à jour / en retard / tous) + type d'activité
+─────────────────────
+Table : contribuable | montant | échéance | pénalité | total dû | statut
+─────────────────────
+[Bouton "Générer" en haut-droit → AlertDialog de confirmation]
+```
+
+### Edge cases spécifiques E-Commune
+
+| État | Déclencheur | Ce que l'utilisateur voit |
+|---|---|---|
+| **Données en attente de sync** | Agents hors-ligne non encore synchronisés | Bandeau info `notify.info("X paiements en attente de synchronisation")` |
+| **Objectif mensuel non configuré** | Valeur KPI manquante | KPI recouvrement affiche `—` + lien vers paramètres |
+| **Format SIGCOT manquant** | Export déclenché sans config | `notify.error("Format SIGCOT non configuré. Contacter l'administrateur.")` |
+| **Aucun agent actif aujourd'hui** | Tableau encaissements du jour vide | Empty state avec message "Aucun encaissement enregistré aujourd'hui" |
+| **Rôle non autorisé** | Maire tente d'accéder à `/patente` | Redirection vers `/dashboard` + `notify.warning("Accès réservé au Régisseur")` |
+| **Pénalité applicable** | Échéance dépassée | Cellule montant en `text-destructive` + icône alerte + tooltip "Majoration 100 % (loi 2003-489)" |
+
+### Contraintes spécifiques
+- **Pas de BottomSheet** : contexte desktop — toujours utiliser `AlertDialog` ou `Sheet` shadcn pour les confirmations.
+- **Cartographie : composant `'use client'`** — la carte (Leaflet/Mapbox) est forcément client-side. Envelopper dans un `Suspense` avec skeleton rectangulaire.
+- **Export SIGCOT** : déclenchement via `<form action={exportAction}>` (Server Action) qui renvoie un fichier, pas une mutation en `apiBrowser`.
+- **Recettes en temps réel** : le dashboard KPI utilise `revalidatePath` ou un TTL court (≤ 30 s) via `cached()`. Ne pas faire de polling côté client.
+- **Densité tables** : pour les tableaux d'encaissements, utiliser `text-xs` sur les données et `h-9` sur les lignes (`compact`). Colonnes monétaires right-alignées (`text-right tabular-nums`).

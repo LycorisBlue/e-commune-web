@@ -9,7 +9,26 @@ export const ROUTES = {
   login: "/login",
   dashboard: "/dashboard",
   account: "/account",
+  encaissements: "/encaissements",
+  patente: "/patente",
+  carte: "/carte",
+  exportSigcot: "/api/export/sigcot",
+  contribuables: "/contribuables",
+  taxes: "/taxes",
+  agents: "/agents",
+  alertes: "/alertes",
+  auditLogs: "/audit-logs",
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
 export type RoutePath = (typeof ROUTES)[RouteKey];
+
+/** Page d'accueil selon le rôle après connexion. */
+export function getHomeRoute(role: string | undefined): string {
+  switch (role) {
+    case "regisseur":    return ROUTES.encaissements;
+    case "maire":
+    case "dgs":          return ROUTES.dashboard;
+    default:             return ROUTES.dashboard;
+  }
+}

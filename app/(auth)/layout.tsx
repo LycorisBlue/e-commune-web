@@ -19,7 +19,7 @@ export default async function AuthLayout({
         {children}
       </main>
       <footer className="border-t border-border/60 px-6 py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} — Console
+        © {new Date().getFullYear()} E-Commune — Mairie de Séguéla
       </footer>
     </div>
   );

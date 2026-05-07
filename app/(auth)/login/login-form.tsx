@@ -1,26 +1,30 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { loginAction, loginInitialState } from "@/lib/auth/actions";
+import { loginAction, type LoginFormState } from "@/lib/auth/actions";
 import { notify } from "@/lib/toast";
 
-export function LoginForm() {
-  const [state, formAction, pending] = useActionState(
-    loginAction,
-    loginInitialState,
-  );
+const initial: LoginFormState = { error: null, fieldErrors: null };
 
-  useEffect(() => {
-    if (state.error) notify.error(state.error);
-  }, [state.error]);
+export function LoginForm() {
+  const [state, setState] = useState<LoginFormState>(initial);
+  const [pending, startTransition] = useTransition();
+
+  function handleSubmit(formData: FormData) {
+    startTransition(async () => {
+      const result = await loginAction(state, formData);
+      setState(result);
+      if (result.error) notify.error(result.error);
+    });
+  }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input

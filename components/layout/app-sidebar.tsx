@@ -8,10 +8,11 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar";
 import { ROUTES } from "@/lib/routes";
+import type { UserRole } from "@/lib/models/user";
 
 import { SidebarNav } from "./sidebar-nav";
 
-export function AppSidebar() {
+export function AppSidebar({ userRole }: { userRole?: UserRole }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
@@ -23,16 +24,16 @@ export function AppSidebar() {
             <LayoutGridIcon className="size-4" aria-hidden="true" />
           </div>
           <div className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="text-sm font-semibold">Dashboard</span>
+            <span className="text-sm font-semibold">E-Commune</span>
             <span className="text-xs text-sidebar-foreground/70">
-              Console interne
+              Mairie de Séguéla
             </span>
           </div>
         </Link>
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarNav />
+        <SidebarNav userRole={userRole} />
       </SidebarContent>
 
       <SidebarFooter>

@@ -122,7 +122,8 @@ export const apiServer = {
 // ---------------------------------------------------------------------------
 
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
-  const url = new URL(path, ensureTrailingSlash(API_BASE_URL));
+  const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
+  const url = new URL(normalizedPath, ensureTrailingSlash(API_BASE_URL));
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null) continue;

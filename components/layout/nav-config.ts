@@ -1,25 +1,13 @@
-import { LayoutDashboardIcon, type LucideIcon } from "lucide-react";
+import { LayoutDashboardIcon, BanknoteIcon, FileTextIcon, MapIcon, UsersIcon, TagIcon, ShieldCheckIcon, BellIcon, ScrollTextIcon, type LucideIcon } from "lucide-react";
 
 import { ROUTES } from "@/lib/routes";
-
-/**
- * Configuration de la navigation latérale.
- *
- * Fork ce fichier au début de chaque projet pour définir les sections / items
- * spécifiques à votre dashboard. Le composant `<SidebarNav />` itère sur
- * `NAV_SECTIONS` et rend automatiquement chaque section.
- *
- * Convention :
- *   - 1 section = 1 thème métier (ex: "Plateforme", "Activité", "Supervision")
- *   - 1 item = 1 page de premier niveau (idéalement 4-6 max par section)
- *   - Toujours pointer vers une route déclarée dans `@/lib/routes` (ROUTES.*)
- *     OU utiliser un path littéral si la route est très spécifique
- */
+import type { UserRole } from "@/lib/models/user";
 
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  roles?: UserRole[];
 }
 
 export interface NavSection {
@@ -35,7 +23,87 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Tableau de bord",
         href: ROUTES.dashboard,
         icon: LayoutDashboardIcon,
+        roles: ["maire", "dgs"],
+      },
+      {
+        label: "Cartographie",
+        href: ROUTES.carte,
+        icon: MapIcon,
+        roles: ["maire", "dgs"],
+      },
+      {
+        label: "Alertes",
+        href: ROUTES.alertes,
+        icon: BellIcon,
+        roles: ["maire", "dgs", "regisseur"],
+      },
+    ],
+  },
+  {
+    label: "Gestion",
+    items: [
+      {
+        label: "Agents",
+        href: ROUTES.agents,
+        icon: ShieldCheckIcon,
+        roles: ["regisseur"],
+      },
+    ],
+  },
+  {
+    label: "Contribuables",
+    items: [
+      {
+        label: "Contribuables",
+        href: ROUTES.contribuables,
+        icon: UsersIcon,
+        roles: ["regisseur", "dgs", "maire"],
+      },
+    ],
+  },
+  {
+    label: "Finances",
+    items: [
+      {
+        label: "Encaissements",
+        href: ROUTES.encaissements,
+        icon: BanknoteIcon,
+        roles: ["regisseur"],
+      },
+      {
+        label: "Journal d'audit",
+        href: ROUTES.auditLogs,
+        icon: ScrollTextIcon,
+        roles: ["regisseur", "dgs", "maire"],
+      },
+    ],
+  },
+  {
+    label: "Taxes & Impôts",
+    items: [
+      {
+        label: "Types de taxes",
+        href: ROUTES.taxes,
+        icon: TagIcon,
+        roles: ["regisseur", "dgs"],
+      },
+      {
+        label: "Patente",
+        href: ROUTES.patente,
+        icon: FileTextIcon,
+        roles: ["regisseur"],
       },
     ],
   },
 ];
+
+export function getFilteredNavSections(userRole?: UserRole): NavSection[] {
+  if (!userRole) return [];
+
+  return NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item) => !item.roles || item.roles.includes(userRole)
+    ),
+  })).filter((section) => section.items.length > 0);
+}
