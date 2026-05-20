@@ -1,35 +1,37 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { useTransition } from "react";
+import { Loader2, Zap } from "lucide-react";
+
 import { generateRolesAction } from "@/app/actions/patente-actions";
+import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/toast";
-import { SettingsIcon } from "lucide-react";
 
-export function GenerateRolesButton() {
-  const [state, formAction, pending] = useActionState(
-    async () => {
-      const result = await generateRolesAction();
-      return result;
-    },
-    null
-  );
+export function GenerateButton() {
+  const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (state?.success) {
-      notify.success(state.message);
-    } else if (state?.success === false) {
-      notify.error(state.message);
-    }
-  }, [state]);
+  const onClick = () => {
+    if (
+      !window.confirm(
+        "Générer les rôles de patente pour la période en cours ?",
+      )
+    )
+      return;
+    startTransition(async () => {
+      const r = await generateRolesAction();
+      if (r.success) notify.success("Rôles générés", r.message);
+      else notify.error("Erreur", r.message);
+    });
+  };
 
   return (
-    <form action={formAction}>
-      <Button type="submit" disabled={pending} className="gap-2">
-        {pending ? <Spinner aria-hidden="true" /> : <SettingsIcon className="size-4" />}
-        Générer les avis
-      </Button>
-    </form>
+    <Button size="sm" className="gap-1.5" onClick={onClick} disabled={pending}>
+      {pending ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      ) : (
+        <Zap aria-hidden="true" className="size-3.5" />
+      )}
+      {pending ? "Génération…" : "Générer les rôles"}
+    </Button>
   );
 }

@@ -1,137 +1,163 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { PlusIcon } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Check, Plus } from "lucide-react";
 
+import { createTypeTaxeAction } from "@/app/actions/type-taxe-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { createTaxeAction, type TaxeFormState } from "./actions";
-
-const initial: TaxeFormState = { error: null, success: false };
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { notify } from "@/lib/toast";
 
 export function TaxeCreateDialog() {
-  const [state, dispatch, pending] = useActionState(createTaxeAction, initial);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (state.success) {
-      formRef.current?.reset();
-    }
-  }, [state.success]);
+  const onSubmit = (formData: FormData) => {
+    startTransition(async () => {
+      const r = await createTypeTaxeAction(
+        { success: false, message: "" },
+        formData,
+      );
+      if (r.success) {
+        notify.success("Type de taxe créé", r.message);
+        setOpen(false);
+      } else if (r.message) {
+        notify.error("Erreur", r.message);
+      }
+    });
+  };
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" className="gap-1.5">
-          <PlusIcon className="h-4 w-4" />
+          <Plus aria-hidden="true" className="size-3.5" />
           Nouveau type de taxe
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Nouveau type de taxe</DialogTitle>
+      <DialogContent className="max-w-[520px] gap-0 p-0">
+        <DialogHeader className="border-b border-border px-6 py-5">
+          <DialogTitle className="text-lg font-semibold">
+            Nouveau type de taxe
+          </DialogTitle>
+          <DialogDescription>
+            Ajouter une taxe au catalogue
+          </DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={dispatch} className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="libelle">Libellé <span className="text-destructive">*</span></Label>
-            <Input
-              id="libelle"
-              name="libelle"
-              placeholder="ex : Taxe journalière de marché"
-              required
-            />
+        <form
+          id="taxe-create-form"
+          action={onSubmit}
+          className="flex flex-col gap-4 px-6 py-6"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="tx-code" className="mb-2 text-xs">
+                Code <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="tx-code"
+                name="code"
+                required
+                pattern="[a-z0-9_]+"
+                placeholder="taxe_stationnement"
+              />
+            </div>
+            <div>
+              <Label htmlFor="tx-frequence" className="mb-2 text-xs">
+                Fréquence
+              </Label>
+              <select
+                id="tx-frequence"
+                name="frequence"
+                defaultValue="mensuel"
+                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <option value="journalier">Journalier</option>
+                <option value="mensuel">Mensuel</option>
+                <option value="annuel">Annuel</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="tx-libelle" className="mb-2 text-xs">
+                Libellé <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="tx-libelle"
+                name="libelle"
+                required
+                placeholder="Taxe de stationnement"
+              />
+            </div>
+            <div>
+              <Label htmlFor="tx-montant" className="mb-2 text-xs">
+                Montant (FCFA) <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="tx-montant"
+                name="montant"
+                type="number"
+                min="0"
+                step="100"
+                required
+                placeholder="500"
+              />
+            </div>
+            <div>
+              <Label htmlFor="tx-delai" className="mb-2 text-xs">
+                Délai paiement (jours)
+              </Label>
+              <Input
+                id="tx-delai"
+                name="delai_paiement"
+                type="number"
+                min="0"
+                placeholder="0"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="tx-desc" className="mb-2 text-xs">
+                Description
+              </Label>
+              <Input
+                id="tx-desc"
+                name="description"
+                placeholder="Notes optionnelles"
+              />
+            </div>
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="code">Code <span className="text-destructive">*</span></Label>
-            <Input
-              id="code"
-              name="code"
-              placeholder="ex : marche_journalier"
-              pattern="[a-z0-9_]+"
-              title="Minuscules, chiffres et underscores uniquement"
-              required
-            />
-            <p className="text-xs text-muted-foreground">Minuscules, chiffres et underscores. Utilisé comme identifiant.</p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="montant">Montant (XOF) <span className="text-destructive">*</span></Label>
-            <Input
-              id="montant"
-              name="montant"
-              type="number"
-              min="1"
-              step="1"
-              placeholder="500"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="frequence">Fréquence</Label>
-            <select
-              id="frequence"
-              name="frequence"
-              defaultValue="journalier"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <option value="journalier">Journalier</option>
-              <option value="mensuel">Mensuel</option>
-              <option value="annuel">Annuel</option>
-            </select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="delai_paiement">Délai de paiement (jours)</Label>
-            <Input
-              id="delai_paiement"
-              name="delai_paiement"
-              type="number"
-              min="0"
-              step="1"
-              placeholder="ex : 5 (laisser vide si sans délai)"
-            />
-            <p className="text-xs text-muted-foreground">Nombre de jours après la période pour payer sans pénalité.</p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="description">Description</Label>
-            <textarea
-              id="description"
-              name="description"
-              rows={3}
-              placeholder="Description optionnelle..."
-              className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            />
-          </div>
-
-          {state.error && (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {state.error}
-            </p>
-          )}
-
-          {state.success && (
-            <p className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary font-medium">
-              Type de taxe créé avec succès.
-            </p>
-          )}
-
-          <Button type="submit" disabled={pending} className="mt-2">
-            {pending ? "Création..." : "Créer le type de taxe"}
-          </Button>
         </form>
+
+        <DialogFooter className="border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setOpen(false)}
+            disabled={pending}
+          >
+            Annuler
+          </Button>
+          <Button
+            type="submit"
+            form="taxe-create-form"
+            disabled={pending}
+            className="gap-1.5"
+          >
+            <Check aria-hidden="true" className="size-3.5" />
+            {pending ? "Création…" : "Créer le type"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

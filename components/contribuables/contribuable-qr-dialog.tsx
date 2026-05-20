@@ -1,177 +1,188 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { QRCodeSVG, QRCodeCanvas } from "qrcode.react";
-import { DownloadIcon, PrinterIcon, RefreshCwIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { Download, FileText, Loader2, QrCode } from "lucide-react";
+import { toPng } from "html-to-image";
+import { QRCodeSVG } from "qrcode.react";
 
+import { getContribuableQrAction } from "@/app/actions/contribuable-actions";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { notify } from "@/lib/toast";
-import { getContribuableQrAction } from "@/app/actions/contribuable-actions";
+import { formatDateFr } from "@/lib/utils";
 
-type QrData = {
-  token: string;
-  iuc: string;
-  contribuableNom: string;
-};
-
-interface ContribuableQrDialogProps {
-  contribuableId: string;
+interface ContribuableForQr {
+  id: string;
   nom: string;
-  trigger?: ReactNode;
-  /** Mode contrôlé (utilisé après création depuis le form dialog). */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  iuc: string;
+  type_activite: string;
+  zone?: string | null;
+  created_at?: string | null;
 }
 
-export function ContribuableQrDialog({
-  contribuableId,
-  nom,
-  trigger,
-  open: controlledOpen,
-  onOpenChange,
-}: ContribuableQrDialogProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : internalOpen;
+interface Props {
+  contribuable: ContribuableForQr;
+  trigger?: React.ReactNode;
+}
 
-  function setOpen(next: boolean) {
-    if (!isControlled) setInternalOpen(next);
-    onOpenChange?.(next);
-  }
-
+export function ContribuableQrDialog({ contribuable, trigger }: Props) {
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<QrData | null>(null);
-  const canvasWrapperRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  async function fetchQr() {
-    setLoading(true);
-    setError(null);
-    const res = await getContribuableQrAction(contribuableId);
-    if (res.success) {
-      setData({
-        token: res.data.token,
-        iuc: res.data.iuc,
-        contribuableNom: res.data.contribuable.nom,
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next && !token && !loading) {
+      setLoading(true);
+      getContribuableQrAction(contribuable.id)
+        .then((res) => {
+          if (res.success) setToken(res.data.token);
+          else notify.error("QR indisponible", res.message);
+        })
+        .finally(() => setLoading(false));
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!cardRef.current) return;
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        pixelRatio: 3,
+        backgroundColor: "#ffffff",
+        cacheBust: true,
       });
-    } else {
-      setError(res.message);
+      const link = document.createElement("a");
+      link.download = `qr-${contribuable.iuc}.png`;
+      link.href = dataUrl;
+      link.click();
+      notify.success("QR téléchargé", `qr-${contribuable.iuc}.png`);
+    } catch {
+      notify.error("Erreur", "Impossible de générer le QR.");
     }
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    if (open && !data && !loading) {
-      void fetchQr();
-    }
-    if (!open) {
-      // reset après fermeture
-      setData(null);
-      setError(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  function handlePrint() {
-    if (typeof window !== "undefined") window.print();
-  }
-
-  function handleDownload() {
-    const wrapper = canvasWrapperRef.current;
-    if (!wrapper || !data) return;
-    const canvas = wrapper.querySelector("canvas");
-    if (!canvas) {
-      notify.error("Impossible de générer l'image PNG.");
-      return;
-    }
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        notify.error("Impossible de générer l'image PNG.");
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `qr-${data.iuc}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      notify.success("QR code téléchargé.");
-    }, "image/png");
-  }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        {trigger ?? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`QR de ${contribuable.nom}`}
+          >
+            <QrCode className="size-3.5" aria-hidden="true" />
+          </Button>
+        )}
+      </DialogTrigger>
 
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>QR Code — {data?.contribuableNom ?? nom}</DialogTitle>
-          <DialogDescription>
-            Code unique permettant aux agents de retrouver le contribuable lors d&apos;un encaissement.
-          </DialogDescription>
+      <DialogContent className="max-w-[440px] gap-0 overflow-hidden p-0">
+        <DialogHeader className="border-b border-border px-6 py-4">
+          <DialogTitle className="text-base font-semibold">
+            QR Code contribuable
+          </DialogTitle>
         </DialogHeader>
 
-        {loading && (
-          <div className="flex flex-col items-center justify-center gap-3 py-12">
-            <Spinner />
-            <p className="text-sm text-muted-foreground">Génération du QR…</p>
+        <div className="px-7 py-7 text-center">
+          <div
+            ref={cardRef}
+            className="mb-5 inline-block rounded-md border-2 border-foreground bg-card px-6 py-6"
+          >
+            <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              Mairie de Séguéla · E-Commune
+            </div>
+            <div className="flex h-[180px] w-[180px] items-center justify-center">
+              {loading ? (
+                <Loader2 className="size-8 animate-spin text-muted-foreground" />
+              ) : token ? (
+                <QRCodeSVG
+                  value={token}
+                  size={180}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#0F172A"
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  QR indisponible
+                </span>
+              )}
+            </div>
+            <div className="mt-3.5 text-[13px] font-semibold text-foreground">
+              {contribuable.nom}
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] font-semibold text-primary">
+              {contribuable.iuc}
+            </div>
           </div>
-        )}
 
-        {error && !loading && (
-          <div className="flex flex-col items-center justify-center gap-3 py-8">
-            <p className="text-sm text-destructive text-center">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => void fetchQr()} className="gap-1.5">
-              <RefreshCwIcon className="size-3.5" />
-              Réessayer
+          <div className="mb-5 rounded-sm bg-muted p-3 text-left">
+            <dl className="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <dt className="mb-0.5 text-[11px] text-muted-foreground">
+                  Activité
+                </dt>
+                <dd className="font-medium text-foreground">
+                  {contribuable.type_activite}
+                </dd>
+              </div>
+              <div>
+                <dt className="mb-0.5 text-[11px] text-muted-foreground">
+                  Zone
+                </dt>
+                <dd className="font-medium text-foreground">
+                  {contribuable.zone ?? "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="mb-0.5 text-[11px] text-muted-foreground">
+                  Recensé le
+                </dt>
+                <dd className="font-medium text-foreground">
+                  {formatDateFr(contribuable.created_at)}
+                </dd>
+              </div>
+              <div>
+                <dt className="mb-0.5 text-[11px] text-muted-foreground">
+                  IUC
+                </dt>
+                <dd className="font-mono text-[11px] font-semibold text-primary">
+                  {contribuable.iuc}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+            QR signé HMAC-SHA256. Scannable depuis l&apos;app mobile agent pour
+            ouvrir directement la fiche d&apos;encaissement.
+          </p>
+
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              className="flex-1 gap-1.5"
+              onClick={handleDownload}
+              disabled={!token}
+            >
+              <Download aria-hidden="true" className="size-3.5" />
+              Télécharger QR
             </Button>
-          </div>
-        )}
-
-        {data && !loading && !error && (
-          <div className="print-area flex flex-col items-center gap-4 py-2">
-            <div className="rounded-md border border-border bg-background p-4">
-              <QRCodeSVG value={data.token} size={240} level="H" />
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <span className="font-mono text-2xl font-semibold tracking-wider">
-                {data.iuc}
-              </span>
-              <span className="text-sm text-muted-foreground">{data.contribuableNom}</span>
-            </div>
-            <p className="text-xs text-muted-foreground text-center max-w-xs">
-              À conserver précieusement par le contribuable.
-            </p>
-            <div ref={canvasWrapperRef} className="hidden">
-              <QRCodeCanvas value={data.token} size={512} level="H" marginSize={4} />
-            </div>
-          </div>
-        )}
-
-        {data && !loading && !error && (
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handlePrint} className="gap-1.5">
-              <PrinterIcon className="size-4" />
+            <Button
+              className="flex-1 gap-1.5"
+              onClick={() => window.print()}
+            >
+              <FileText aria-hidden="true" className="size-3.5" />
               Imprimer
             </Button>
-            <Button type="button" onClick={handleDownload} className="gap-1.5">
-              <DownloadIcon className="size-4" />
-              Télécharger PNG
-            </Button>
-          </DialogFooter>
-        )}
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

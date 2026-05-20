@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { IS_DEV, kBypassAuth } from "@/lib/dev-flags";
+
 /**
  * Middleware de session.
  *
@@ -83,16 +85,30 @@ function cookieOpts(maxAge: number) {
 
 export async function proxy(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
+  const bypass = IS_DEV && kBypassAuth;
 
   if (isPublic(pathname)) {
-    // Sur /login : si token valide, rediriger vers dashboard
+    // Sur /login : si déjà authentifié (mock ou JWT valide), rediriger vers dashboard
     if (pathname === "/login") {
-      const access = req.cookies.get(ACCESS_COOKIE)?.value;
-      if (access && !isExpired(access)) {
-        return redirectTo(req, "/dashboard");
+      if (bypass) {
+        const session = req.cookies.get(SESSION_COOKIE)?.value;
+        if (session) return redirectTo(req, "/dashboard");
+      } else {
+        const access = req.cookies.get(ACCESS_COOKIE)?.value;
+        if (access && !isExpired(access)) {
+          return redirectTo(req, "/dashboard");
+        }
       }
     }
     return NextResponse.next();
+  }
+
+  // Mode mock : on accepte n'importe quel cookie de session, on n'essaie pas
+  // de décoder un JWT (le mock-access-token n'en est pas un).
+  if (bypass) {
+    const session = req.cookies.get(SESSION_COOKIE)?.value;
+    if (session) return NextResponse.next();
+    return redirectTo(req, "/login");
   }
 
   const access  = req.cookies.get(ACCESS_COOKIE)?.value;

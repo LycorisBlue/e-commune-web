@@ -1,13 +1,16 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
 
 export default function Loading() {
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-40" />
-        <Skeleton className="h-4 w-64" />
-      </div>
-      <Skeleton className="h-[400px] w-full rounded-xl" />
-    </main>
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+      <Card className="gap-0 py-0">
+        <div className="flex flex-col gap-2 p-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-12 animate-pulse rounded bg-muted" />
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }

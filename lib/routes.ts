@@ -12,7 +12,7 @@ export const ROUTES = {
   encaissements: "/encaissements",
   patente: "/patente",
   carte: "/carte",
-  exportSigcot: "/api/export/sigcot",
+  exportSigcot: "/export-sigcot",
   contribuables: "/contribuables",
   taxes: "/taxes",
   agents: "/agents",

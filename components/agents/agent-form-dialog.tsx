@@ -1,139 +1,196 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { PlusIcon } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 
+import {
+  createAgentAction,
+  updateAgentAction,
+} from "@/app/actions/agent-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { notify } from "@/lib/toast";
-import { createAgentAction, updateAgentAction } from "@/app/actions/agent-actions";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { Agent } from "@/lib/models/agent";
+import { notify } from "@/lib/toast";
 
-const ROLE_OPTIONS = [
-  { value: "agent_collecteur", label: "Agent collecteur" },
-  { value: "regisseur",        label: "Régisseur" },
-  { value: "dgs",              label: "DGS" },
-  { value: "maire",            label: "Maire" },
-] as const;
-
-interface AgentFormDialogProps {
+interface Props {
   agent?: Agent;
-  trigger?: React.ReactNode;
 }
 
-export function AgentFormDialog({ agent, trigger }: AgentFormDialogProps) {
+export function AgentFormDialog({ agent }: Props) {
+  const isEdit = Boolean(agent);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [selectedRole, setSelectedRole] = useState<string>(agent?.role ?? "agent_collecteur");
-  const isEdit = !!agent;
 
-  function handleSubmit(formData: FormData) {
-    const action = isEdit ? updateAgentAction : createAgentAction;
+  const onSubmit = (formData: FormData) => {
+    const fn = isEdit ? updateAgentAction : createAgentAction;
     startTransition(async () => {
-      const result = await action({ success: false, message: "" }, formData);
-      if (result.success) {
-        notify.success(result.message);
+      const r = await fn({ success: false, message: "" }, formData);
+      if (r.success) {
+        notify.success(
+          isEdit ? "Agent mis à jour" : "Agent créé",
+          r.message,
+        );
         setOpen(false);
-      } else {
-        notify.error(result.message);
+      } else if (r.message) {
+        notify.error("Erreur", r.message);
       }
     });
-  }
+  };
 
-  const isAgent = selectedRole === "agent_collecteur";
+  const trigger = isEdit ? (
+    <Button variant="ghost" size="icon-sm" aria-label="Éditer">
+      <Pencil className="size-3" aria-hidden="true" />
+    </Button>
+  ) : (
+    <Button size="sm" className="gap-1.5">
+      <Plus aria-hidden="true" className="size-3.5" />
+      Nouveau compte
+    </Button>
+  );
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setSelectedRole(agent?.role ?? "agent_collecteur"); }}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <Button className="gap-1.5">
-            <PlusIcon size={16} />
-            Nouvel utilisateur
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Modifier l'utilisateur" : "Nouvel utilisateur"}</DialogTitle>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+
+      <DialogContent className="max-w-[560px] gap-0 p-0">
+        <DialogHeader className="border-b border-border px-6 py-5">
+          <DialogTitle className="text-lg font-semibold">
+            {isEdit ? "Modifier le compte" : "Nouveau compte"}
+          </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Modifiez les informations de ce compte."
-              : "Créez un compte utilisateur pour l'application."}
+              ? "Mettez à jour les informations du compte"
+              : "Créer un compte utilisateur (agent, régisseur, DGS, maire)"}
           </DialogDescription>
         </DialogHeader>
 
-        <form action={handleSubmit} className="flex flex-col gap-4">
-          {isEdit && <input type="hidden" name="id" value={agent.id} />}
+        <form
+          id="agent-form"
+          action={onSubmit}
+          className="flex max-h-[480px] flex-col gap-5 overflow-y-auto px-6 py-6"
+        >
+          {isEdit && agent ? (
+            <input type="hidden" name="id" value={agent.id} />
+          ) : null}
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="nom">Nom *</Label>
-            <Input id="nom" name="nom" required defaultValue={agent?.nom ?? ""} />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="prenom">Prénom</Label>
-            <Input id="prenom" name="prenom" defaultValue={agent?.prenom ?? ""} />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">Email *</Label>
-            <Input id="email" name="email" type="email" required defaultValue={agent?.email ?? ""} />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">
-              {isEdit ? "Nouveau mot de passe (laisser vide pour ne pas changer)" : "Mot de passe *"}
-            </Label>
-            <Input id="password" name="password" type="password" required={!isEdit} />
-          </div>
-
-          {!isEdit && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="role">Rôle *</Label>
-              <select
-                id="role"
-                name="role"
-                value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                {ROLE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {isAgent && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="zones">Zones (séparées par des virgules)</Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="ag-nom" className="mb-2 text-xs">
+                Nom <span className="text-destructive">*</span>
+              </Label>
               <Input
-                id="zones"
-                name="zones"
-                defaultValue={agent?.zones?.join(", ") ?? ""}
-                placeholder="Zone Nord, Zone Sud"
+                id="ag-nom"
+                name="nom"
+                required
+                defaultValue={agent?.nom ?? ""}
               />
             </div>
-          )}
-
-          <DialogFooter>
-            <Button type="submit" disabled={pending} className="gap-1.5">
-              {pending && <Spinner />}
-              {isEdit ? "Enregistrer" : "Créer le compte"}
-            </Button>
-          </DialogFooter>
+            <div>
+              <Label htmlFor="ag-prenom" className="mb-2 text-xs">
+                Prénom
+              </Label>
+              <Input
+                id="ag-prenom"
+                name="prenom"
+                defaultValue={agent?.prenom ?? ""}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="ag-email" className="mb-2 text-xs">
+                Email <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="ag-email"
+                name="email"
+                type="email"
+                required
+                defaultValue={agent?.email ?? ""}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="ag-password" className="mb-2 text-xs">
+                Mot de passe{" "}
+                {isEdit ? (
+                  <span className="text-muted-foreground">
+                    (vide = inchangé)
+                  </span>
+                ) : (
+                  <span className="text-destructive">*</span>
+                )}
+              </Label>
+              <Input
+                id="ag-password"
+                name="password"
+                type="password"
+                required={!isEdit}
+                minLength={isEdit ? undefined : 6}
+              />
+            </div>
+            {!isEdit ? (
+              <div>
+                <Label htmlFor="ag-role" className="mb-2 text-xs">
+                  Rôle
+                </Label>
+                <select
+                  id="ag-role"
+                  name="role"
+                  defaultValue="agent_collecteur"
+                  className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value="agent_collecteur">Agent collecteur</option>
+                  <option value="regisseur">Régisseur</option>
+                  <option value="dgs">DGS</option>
+                  <option value="maire">Maire</option>
+                </select>
+              </div>
+            ) : null}
+            <div className={isEdit ? "sm:col-span-2" : ""}>
+              <Label htmlFor="ag-zones" className="mb-2 text-xs">
+                Zones (séparées par des virgules)
+              </Label>
+              <Input
+                id="ag-zones"
+                name="zones"
+                placeholder="Marché central, Gare routière"
+                defaultValue={agent?.zones.join(", ") ?? ""}
+              />
+            </div>
+          </div>
         </form>
+
+        <DialogFooter className="border-t border-border px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setOpen(false)}
+            disabled={pending}
+          >
+            Annuler
+          </Button>
+          <Button
+            type="submit"
+            form="agent-form"
+            disabled={pending}
+            className="gap-1.5"
+          >
+            <Check aria-hidden="true" className="size-3.5" />
+            {pending
+              ? "Enregistrement…"
+              : isEdit
+                ? "Enregistrer"
+                : "Créer le compte"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

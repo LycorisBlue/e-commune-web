@@ -1,157 +1,231 @@
-import { redirect } from "next/navigation";
-import { ShieldCheckIcon, ShieldOffIcon, PlusIcon, MapPinIcon, MailIcon, PencilIcon } from "lucide-react";
+import { Download, MapPin, MoreVertical } from "lucide-react";
 
-import { agentsService } from "@/lib/services/agents";
-import { getSession } from "@/lib/auth/session";
-import { ROUTES } from "@/lib/routes";
-import { Badge } from "@/components/ui/badge";
+import { AgentFormDialog } from "@/components/agents/agent-form-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { AgentFormDialog } from "@/components/agents/agent-form-dialog";
-import { toggleAgentAction } from "@/app/actions/agent-actions";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cached } from "@/lib/cache/server";
+import { agentsService } from "@/lib/services/agents";
+import { fcfa } from "@/lib/utils";
 
-const currencyFmt = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "XOF",
-  maximumFractionDigits: 0,
+const getAgents = cached(() => agentsService.list({ page: 1, limit: 100 }), {
+  key: ["agents", "list"],
+  tags: ["agents_list"],
+  ttl: 60,
 });
 
-const ROLE_LABELS: Record<string, string> = {
-  agent_collecteur: "Agent collecteur",
-  regisseur: "Régisseur",
-  dgs: "DGS",
-  maire: "Maire",
+const ROLE_LABEL: Record<string, { label: string; classes: string }> = {
+  maire: { label: "Maire", classes: "bg-muted text-foreground" },
+  dgs: { label: "DGS", classes: "bg-secondary text-secondary-foreground" },
+  regisseur: { label: "Régisseur", classes: "bg-primary/10 text-primary" },
+  agent_collecteur: { label: "Agent", classes: "bg-primary/5 text-primary" },
 };
 
-export default async function AgentsPage() {
-  const session = await getSession();
-  if (!session || session.user.role !== "regisseur") {
-    redirect(ROUTES.dashboard);
-  }
+function initialsOf(name: string): string {
+  return name
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
-  const { data: agents } = await agentsService.list({ limit: 100 });
+export default async function AgentsPage() {
+  const { data: team, total } = await getAgents();
+
+  const stats = {
+    total,
+    maire: team.filter((m) => m.role === "maire").length,
+    dgs: team.filter((m) => m.role === "dgs").length,
+    regisseur: team.filter((m) => m.role === "regisseur").length,
+    agents: team.filter((m) => m.role === "agent_collecteur").length,
+  };
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Équipe</h1>
-          <p className="text-sm text-muted-foreground">
-            {agents.length} utilisateur{agents.length > 1 ? "s" : ""} enregistré{agents.length > 1 ? "s" : ""}
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Équipe
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Comptes utilisateurs · {total} membre{total > 1 ? "s" : ""}
           </p>
         </div>
-        <AgentFormDialog
-          trigger={
-            <Button className="gap-1.5">
-              <PlusIcon size={16} />
-              Nouvel utilisateur
-            </Button>
-          }
-        />
-      </div>
-
-      {agents.length === 0 ? (
-        <Card>
-          <CardContent>
-            <EmptyState
-              icon={ShieldCheckIcon}
-              title="Aucun utilisateur enregistré"
-              description="Créez le premier compte utilisateur de l'équipe."
-              action={<AgentFormDialog />}
-            />
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {agents.map((agent) => (
-            <Card key={agent.id} className={agent.actif ? "" : "opacity-60"}>
-              <CardContent className="pt-6">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-bold text-sm">
-                      {agent.nom.charAt(0)}{agent.prenom?.charAt(0) ?? ""}
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {agent.nom} {agent.prenom ?? ""}
-                      </p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <MailIcon size={10} />
-                        {agent.email}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <Badge variant={agent.actif ? "success" : "secondary"}>
-                      {agent.actif ? "Actif" : "Inactif"}
-                    </Badge>
-                    <Badge variant="outline" className="text-[10px] h-4 px-1.5">
-                      {ROLE_LABELS[agent.role] ?? agent.role}
-                    </Badge>
-                  </div>
-                </div>
-
-                {agent.zones.length > 0 && (
-                  <div className="flex items-start gap-1.5 mb-3">
-                    <MapPinIcon size={14} className="text-muted-foreground mt-0.5 shrink-0" />
-                    <div className="flex flex-wrap gap-1">
-                      {agent.zones.map((z) => (
-                        <span key={z} className="inline-block text-[10px] bg-muted rounded px-1.5 py-0.5">
-                          {z}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {agent.stats_jour && (
-                  <div className="flex items-center justify-between text-xs bg-muted/50 rounded-lg p-2.5 mb-2">
-                    <span className="text-muted-foreground">Aujourd&apos;hui</span>
-                    <span className="font-semibold tabular-nums">
-                      {agent.stats_jour.nb_encaissements} collecte(s) · {currencyFmt.format(agent.stats_jour.total_encaisse)}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex gap-2 pt-2 border-t border-border">
-                  <AgentFormDialog
-                    agent={agent}
-                    trigger={
-                      <Button variant="outline" size="sm" className="h-8 text-xs">
-                        <PencilIcon size={12} className="mr-1" />
-                        Modifier
-                      </Button>
-                    }
-                  />
-                  <form action={toggleAgentAction}>
-                    <input type="hidden" name="id" value={agent.id} />
-                    <input type="hidden" name="actif" value={String(agent.actif)} />
-                    <Button
-                      type="submit"
-                      variant="outline"
-                      size="sm"
-                      className={`h-8 text-xs gap-1 ${agent.actif ? "text-destructive border-destructive/30 hover:bg-destructive/10" : "text-success border-success/30 hover:bg-success/10"}`}
-                    >
-                      {agent.actif ? (
-                        <>
-                          <ShieldOffIcon size={12} />
-                          Désactiver
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheckIcon size={12} />
-                          Réactiver
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Download aria-hidden="true" className="size-3.5" />
+            Exporter
+          </Button>
+          <AgentFormDialog />
         </div>
-      )}
-    </main>
+      </header>
+
+      <section
+        aria-label="Statistiques"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-5"
+      >
+        {[
+          { label: "Total comptes", value: String(stats.total) },
+          { label: "Maire", value: String(stats.maire) },
+          { label: "DGS", value: String(stats.dgs) },
+          {
+            label: "Régisseurs",
+            value: String(stats.regisseur),
+            tone: "text-primary",
+          },
+          { label: "Agents", value: String(stats.agents) },
+        ].map((s) => (
+          <Card key={s.label} className="gap-0 py-3.5">
+            <CardContent>
+              <div className="mb-1 text-[11px] text-muted-foreground">
+                {s.label}
+              </div>
+              <div
+                className={`text-[22px] font-bold ${s.tone ?? "text-foreground"}`}
+              >
+                {s.value}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <Card className="gap-0 py-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Membre</TableHead>
+              <TableHead>Rôle</TableHead>
+              <TableHead>Zone(s) assignée(s)</TableHead>
+              <TableHead className="text-right">Collecté · jour</TableHead>
+              <TableHead className="text-right">Contribuables</TableHead>
+              <TableHead>État</TableHead>
+              <TableHead className="text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {team.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="py-12 text-center text-sm text-muted-foreground"
+                >
+                  Aucun agent. Créez le premier compte.
+                </TableCell>
+              </TableRow>
+            ) : (
+              team.map((m) => {
+                const rb = ROLE_LABEL[m.role] ?? {
+                  label: m.role,
+                  classes: "bg-muted text-foreground",
+                };
+                const fullName = `${m.prenom ?? ""} ${m.nom}`.trim();
+                const collecte = m.stats_jour?.total_encaisse ?? 0;
+                const nbContrib = m.nb_contribuables ?? 0;
+                const isActif = !!m.actif;
+                return (
+                  <TableRow key={m.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+                        >
+                          {initialsOf(fullName)}
+                        </span>
+                        <div>
+                          <div className="text-[13px] font-medium text-foreground">
+                            {fullName}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {m.email}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={`inline-flex items-center rounded-sm border border-transparent px-2 py-0.5 text-xs font-medium ${rb.classes}`}
+                      >
+                        {rb.label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      {m.zones.length > 0 ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin
+                            aria-hidden="true"
+                            className="size-3 text-muted-foreground/70"
+                          />
+                          {m.zones.join(", ")}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground/70">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-mono text-xs ${
+                        collecte > 0
+                          ? "font-semibold text-foreground"
+                          : "text-muted-foreground/70"
+                      }`}
+                    >
+                      {collecte > 0 ? fcfa(collecte) : "—"}
+                    </TableCell>
+                    <TableCell className="text-right text-xs text-muted-foreground">
+                      {nbContrib > 0 ? nbContrib : "—"}
+                    </TableCell>
+                    <TableCell>
+                      {isActif ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 rounded-full bg-success"
+                          />
+                          Actif
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 rounded-full bg-muted-foreground/50"
+                          />
+                          Désactivé
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-1">
+                        <AgentFormDialog agent={m} />
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Plus"
+                        >
+                          <MoreVertical
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
   );
 }

@@ -1,20 +1,34 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function Loading() {
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-4 w-64" />
-      </div>
-      
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-[120px] rounded-xl" />
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <div className="h-8 w-64 animate-pulse rounded bg-muted" />
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i} className="gap-3 py-5">
+            <CardHeader>
+              <div className="h-3 w-32 animate-pulse rounded bg-muted" />
+            </CardHeader>
+            <CardContent>
+              <div className="mb-2 h-8 w-24 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+            </CardContent>
+          </Card>
         ))}
-      </div>
-
-      <Skeleton className="h-[400px] w-full rounded-xl" />
-    </main>
+      </section>
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+        <Card>
+          <CardContent>
+            <div className="h-48 animate-pulse rounded bg-muted" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <div className="h-48 animate-pulse rounded bg-muted" />
+          </CardContent>
+        </Card>
+      </section>
+    </div>
   );
 }

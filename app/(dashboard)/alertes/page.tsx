@@ -1,126 +1,239 @@
-import { redirect } from "next/navigation";
-import { AlertTriangleIcon, ClockIcon, MapPinIcon, FileWarningIcon, ShieldCheckIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  FileText,
+  Filter,
+  MapPin,
+  Settings,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
-import { alertesService } from "@/lib/services/alertes";
-import { getSession } from "@/lib/auth/session";
-import { ROUTES } from "@/lib/routes";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { cached } from "@/lib/cache/server";
+import type { Alerte } from "@/lib/models/alerte";
+import { alertesService } from "@/lib/services/alertes";
 
-const ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  agent_inactif: ClockIcon,
-  validation_en_retard: AlertTriangleIcon,
-  zone_sans_collecte: MapPinIcon,
-  patente_en_retard: FileWarningIcon,
+const getAlertes = cached(() => alertesService.getAlertes(), {
+  key: ["alertes", "list"],
+  tags: ["alertes"],
+  ttl: 30,
+});
+
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  validation_lente: AlertTriangle,
+  encaissement_attente: Wallet,
+  patente_retard: FileText,
+  agent_inactif: Users,
+  zone_sans_collecte: MapPin,
 };
 
-const SEVERITE_VARIANTS: Record<string, "destructive" | "warning"> = {
-  eleve: "destructive",
-  moyen: "warning",
+const TYPE_LABELS: Record<string, string> = {
+  validation_lente: "Validation en retard",
+  encaissement_attente: "Encaissements en attente",
+  patente_retard: "Patente en retard",
+  agent_inactif: "Agent inactif",
+  zone_sans_collecte: "Zone sans collecte",
 };
+
+function labelFor(type: string): string {
+  return TYPE_LABELS[type] ?? type;
+}
+
+function AlertIcon({
+  type,
+  className,
+}: {
+  type: string;
+  className?: string;
+}) {
+  const Cmp = TYPE_ICONS[type] ?? AlertTriangle;
+  return <Cmp aria-hidden="true" className={className} />;
+}
+
+function AlertCard({ alert }: { alert: Alerte }) {
+  const isHigh = alert.severite === "eleve";
+  const metaParts: string[] = [];
+  if (alert.nb_encaissements !== undefined)
+    metaParts.push(`${alert.nb_encaissements} encaissement(s)`);
+  if (alert.nb_roles !== undefined) metaParts.push(`${alert.nb_roles} rôle(s)`);
+  if (alert.zones && alert.zones.length > 0)
+    metaParts.push(`Zones : ${alert.zones.join(", ")}`);
+  return (
+    <Card className="gap-0 py-4">
+      <CardContent className="flex items-start gap-3.5">
+        <div
+          className={`flex size-9 shrink-0 items-center justify-center rounded-md ${
+            isHigh
+              ? "bg-destructive/10 text-destructive"
+              : "bg-warning/15 text-warning-foreground"
+          }`}
+        >
+          <AlertIcon type={alert.type} className="size-[18px]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="mb-0.5 flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-foreground">
+              {labelFor(alert.type)}
+            </span>
+            <Badge variant={isHigh ? "destructive" : "warning"}>
+              {isHigh ? "Sévérité élevée" : "Sévérité moyenne"}
+            </Badge>
+          </div>
+          <p className="mb-0.5 text-[13px] text-foreground">{alert.message}</p>
+          {metaParts.length > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {metaParts.join(" · ")}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          <Button variant="outline" size="sm">
+            Ignorer
+          </Button>
+          <Button size="sm" className="gap-1">
+            Traiter
+            <ArrowRight aria-hidden="true" className="size-3" />
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default async function AlertesPage() {
-  const session = await getSession();
-  if (!session?.user?.role || !["maire", "dgs", "regisseur"].includes(session.user.role)) {
-    redirect(ROUTES.dashboard);
-  }
-
-  const { alertes, nb_alertes, horodatage } = await alertesService.getAlertes();
-
-  const elevees = alertes.filter((a) => a.severite === "eleve");
-  const moyennes = alertes.filter((a) => a.severite !== "eleve");
+  const { nb_alertes, alertes, horodatage } = await getAlertes();
+  const high = alertes.filter((a) => a.severite === "eleve");
+  const medium = alertes.filter((a) => a.severite === "moyen");
+  const ts = horodatage
+    ? new Date(horodatage).toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Alertes</h1>
-        <p className="text-sm text-muted-foreground">
-          {nb_alertes} alerte{nb_alertes > 1 ? "s" : ""} détectée{nb_alertes > 1 ? "s" : ""}
-          {" · "}
-          Dernière vérification : {new Date(horodatage).toLocaleString("fr-FR")}
-        </p>
-      </div>
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Alertes système
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {nb_alertes} alerte{nb_alertes > 1 ? "s" : ""} active
+            {nb_alertes > 1 ? "s" : ""} · dernière vérification {ts}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Filter aria-hidden="true" className="size-3.5" />
+            Filtrer
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Settings aria-hidden="true" className="size-3.5" />
+            Préférences
+          </Button>
+        </div>
+      </header>
 
-      {alertes.length === 0 ? (
-        <Card>
+      <section
+        aria-label="Récapitulatif"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+      >
+        <Card className="gap-0 py-4">
           <CardContent>
-            <EmptyState
-              icon={ShieldCheckIcon}
-              title="Aucune alerte en cours"
-              description="Tous les indicateurs sont au vert. Le système fonctionne normalement."
-            />
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              Total actives
+            </div>
+            <div className="text-2xl font-bold text-foreground">
+              {nb_alertes}
+            </div>
           </CardContent>
         </Card>
-      ) : (
-        <div className="space-y-6">
-          {/* Alertes élevées */}
-          {elevees.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Badge variant="destructive" className="text-xs">{elevees.length} critique{elevees.length > 1 ? "s" : ""}</Badge>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Nécessite une action</span>
-              </div>
-              <div className="grid gap-3">
-                {elevees.map((alerte, i) => {
-                  const Icon = ICONS[alerte.type] ?? AlertTriangleIcon;
-                  return (
-                    <Card key={`high-${i}`} className="border-l-4 border-l-destructive">
-                      <CardContent className="flex items-start gap-3 pt-4">
-                        <div className="flex size-9 items-center justify-center rounded-full bg-destructive/10 shrink-0">
-                          <Icon size={18} className="text-destructive" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="destructive">Élevée</Badge>
-                            <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
-                              {alerte.type.replace(/_/g, " ")}
-                            </span>
-                          </div>
-                          <p className="text-sm leading-relaxed">{alerte.message}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
+        <Card className="gap-0 border-l-[3px] border-l-destructive py-4">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              Sévérité élevée
             </div>
-          )}
+            <div className="text-2xl font-bold text-destructive">
+              {high.length}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-0 border-l-[3px] border-l-warning py-4">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              Sévérité moyenne
+            </div>
+            <div className="text-2xl font-bold text-warning-foreground">
+              {medium.length}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-0 py-4">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              Dernière vérification
+            </div>
+            <div className="text-2xl font-bold text-foreground">{ts}</div>
+          </CardContent>
+        </Card>
+      </section>
 
-          {/* Alertes moyennes */}
-          {moyennes.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Badge variant="warning" className="text-xs">{moyennes.length} information{moyennes.length > 1 ? "s" : ""}</Badge>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">À surveiller</span>
-              </div>
-              <div className="grid gap-3">
-                {moyennes.map((alerte, i) => {
-                  const Icon = ICONS[alerte.type] ?? AlertTriangleIcon;
-                  return (
-                    <Card key={`med-${i}`} className="border-l-4 border-l-warning">
-                      <CardContent className="flex items-start gap-3 pt-4">
-                        <div className="flex size-9 items-center justify-center rounded-full bg-warning/10 shrink-0">
-                          <Icon size={18} className="text-warning-foreground" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="warning">Moyenne</Badge>
-                            <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
-                              {alerte.type.replace(/_/g, " ")}
-                            </span>
-                          </div>
-                          <p className="text-sm leading-relaxed">{alerte.message}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </main>
+      {high.length > 0 ? (
+        <section aria-labelledby="severity-high">
+          <div className="mb-3 flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-4 w-1 rounded-sm bg-destructive"
+            />
+            <h2
+              id="severity-high"
+              className="text-sm font-semibold text-foreground"
+            >
+              Sévérité élevée · {high.length}
+            </h2>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {high.map((a, i) => (
+              <AlertCard key={`${a.type}-${i}`} alert={a} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {medium.length > 0 ? (
+        <section aria-labelledby="severity-medium">
+          <div className="mb-3 flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-4 w-1 rounded-sm bg-warning"
+            />
+            <h2
+              id="severity-medium"
+              className="text-sm font-semibold text-foreground"
+            >
+              Sévérité moyenne · {medium.length}
+            </h2>
+          </div>
+          <div className="flex flex-col gap-2.5">
+            {medium.map((a, i) => (
+              <AlertCard key={`${a.type}-${i}`} alert={a} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {alertes.length === 0 ? (
+        <Card className="py-12">
+          <CardContent className="text-center text-sm text-muted-foreground">
+            Aucune alerte active. Bravo !
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
   );
 }

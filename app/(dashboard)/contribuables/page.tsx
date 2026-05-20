@@ -1,12 +1,16 @@
-import { redirect } from "next/navigation";
-import { SearchIcon, UsersIcon, XIcon, ArrowLeftIcon, ArrowRightIcon, QrCodeIcon } from "lucide-react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MapPin,
+  MoreVertical,
+} from "lucide-react";
 
-import { getSession } from "@/lib/auth/session";
-import { contribuablesService } from "@/lib/services/contribuables";
-import { typesTaxesService } from "@/lib/services/types-taxes";
-import { ROUTES } from "@/lib/routes";
+import { ContribuableCreateDialog } from "@/components/contribuables/contribuable-create-dialog";
+import { ContribuableQrDialog } from "@/components/contribuables/contribuable-qr-dialog";
+import { ContribuablesFilters } from "@/components/contribuables/contribuables-filters";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -15,181 +19,236 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ContribuableFormDialog } from "@/components/contribuables/contribuable-form-dialog";
-import { ContribuableQrDialog } from "@/components/contribuables/contribuable-qr-dialog";
+import { cached } from "@/lib/cache/server";
+import { contribuablesService } from "@/lib/services/contribuables";
+import { typesTaxesService } from "@/lib/services/types-taxes";
+import { formatDateFr } from "@/lib/utils";
 
-export default async function ContribuablesPage(props: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-  const session = await getSession();
-  const role = session?.user.role;
-  if (!session || !role || !(["regisseur", "dgs", "maire"] as string[]).includes(role)) {
-    redirect(ROUTES.dashboard);
-  }
+const PAGE_SIZE = 20;
 
-  const searchParams = await props.searchParams;
-  const search = typeof searchParams.search === "string" ? searchParams.search : undefined;
-  const page = typeof searchParams.page === "string" ? parseInt(searchParams.page, 10) : 1;
+const getList = cached(
+  (search?: string, page?: number) =>
+    contribuablesService.list({ search, page, limit: PAGE_SIZE }),
+  { key: ["contribuables", "list"], tags: ["contribuables_list"], ttl: 60 },
+);
 
-  const [{ data: contribuables, total }, taxes] = await Promise.all([
-    contribuablesService.list({ search, page, limit: 20 }),
-    role === "regisseur" ? typesTaxesService.list() : Promise.resolve([]),
+const getTypesTaxes = cached(() => typesTaxesService.list(false), {
+  key: ["types-taxes", "actifs"],
+  tags: ["types_taxes"],
+  ttl: 600,
+});
+
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+interface PageProps {
+  searchParams: Promise<{ q?: string; page?: string }>;
+}
+
+export default async function ContribuablesPage({ searchParams }: PageProps) {
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page) || 1);
+  const search = sp.q?.trim() || undefined;
+
+  const [{ data: contribuables, total }, typesTaxes] = await Promise.all([
+    getList(search, page),
+    getTypesTaxes(),
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const startIdx = total > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const endIdx = Math.min(page * PAGE_SIZE, total);
+
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Contribuables</h1>
-          <p className="text-sm text-muted-foreground">
-            {total} contribuable{total > 1 ? "s" : ""} enregistré{total > 1 ? "s" : ""}.
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Contribuables
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {total} contribuable{total > 1 ? "s" : ""} enregistré
+            {total > 1 ? "s" : ""}
           </p>
         </div>
-        {role === "regisseur" && (
-          <ContribuableFormDialog availableTaxes={taxes} />
-        )}
-
-        <form className="flex items-center gap-2">
-          <div className="relative">
-            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="search"
-              name="search"
-              placeholder="Rechercher par nom ou IUC..."
-              defaultValue={search ?? ""}
-              className="flex h-9 w-64 rounded-md border border-input bg-background pl-8 pr-3 py-1 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            />
-          </div>
-          <Button type="submit" size="sm" variant="secondary" className="gap-1.5">
-            <SearchIcon className="size-3.5" />
-            Rechercher
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Download aria-hidden="true" className="size-3.5" />
+            Exporter
           </Button>
-          {search && (
-            <a href={ROUTES.contribuables}>
-              <Button type="button" variant="outline" size="sm" className="gap-1.5">
-                <XIcon className="size-3.5" />
-                Réinitialiser
-              </Button>
-            </a>
-          )}
-        </form>
-      </div>
+          <ContribuableCreateDialog typesTaxes={typesTaxes} />
+        </div>
+      </header>
 
-      {contribuables.length === 0 && !search ? (
-        <EmptyState
-          icon={UsersIcon}
-          title="Aucun contribuable enregistré"
-          description="Les contribuables recensés apparaitront ici."
+      <section
+        aria-label="Statistiques"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+      >
+        {[
+          { label: "Total contribuables", value: String(total) },
+          { label: "Page courante", value: `${page}/${totalPages}` },
+          { label: "Affichés", value: String(contribuables.length) },
+          { label: "Types de taxes", value: String(typesTaxes.length) },
+        ].map((s) => (
+          <Card key={s.label} className="gap-0 py-4">
+            <CardContent>
+              <div className="mb-1.5 text-xs text-muted-foreground">
+                {s.label}
+              </div>
+              <div className="text-2xl font-bold text-foreground">
+                {s.value}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
+      <Card className="gap-0 py-0">
+        <ContribuablesFilters
+          initialSearch={search ?? ""}
+          totalShown={contribuables.length}
+          total={total}
         />
-      ) : (
+
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>IUC</TableHead>
-              <TableHead>Nom</TableHead>
-              <TableHead className="hidden md:table-cell">Activité</TableHead>
-              <TableHead className="hidden lg:table-cell">Zone</TableHead>
-              <TableHead>Types de taxes</TableHead>
-              <TableHead className="hidden sm:table-cell">Compte portail</TableHead>
-              <TableHead className="hidden lg:table-cell">Enregistré le</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>Contribuable</TableHead>
+              <TableHead>Activité</TableHead>
+              <TableHead>Zone</TableHead>
+              <TableHead>Recensé le</TableHead>
+              <TableHead>Agent</TableHead>
+              <TableHead className="w-20 text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {contribuables.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                  {search ? `Aucun résultat pour "${search}"` : "Aucun contribuable enregistré."}
+                <TableCell
+                  colSpan={7}
+                  className="py-12 text-center text-sm text-muted-foreground"
+                >
+                  Aucun contribuable.{" "}
+                  {search
+                    ? "Essayez une autre recherche."
+                    : "Cliquez sur Nouveau contribuable pour démarrer."}
                 </TableCell>
               </TableRow>
             ) : (
               contribuables.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell className="font-mono text-sm">{c.iuc}</TableCell>
-                  <TableCell className="font-medium">{c.nom}</TableCell>
-                  <TableCell className="text-muted-foreground hidden md:table-cell">{c.type_activite}</TableCell>
-                  <TableCell className="text-muted-foreground hidden lg:table-cell">{c.zone ?? "—"}</TableCell>
+                  <TableCell className="font-mono text-xs font-semibold text-primary">
+                    {c.iuc}
+                  </TableCell>
                   <TableCell>
-                    {c.types_taxes && c.types_taxes.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {c.types_taxes.map((t) => (
-                          <Badge key={t.id} variant="secondary" className="text-xs">
-                            {t.libelle}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-[30px] items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground"
+                      >
+                        {initials(c.nom)}
+                      </span>
+                      <span className="text-[13px] font-medium text-foreground">
+                        {c.nom}
+                      </span>
+                    </div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {c.user_id ? (
-                      <Badge variant="success">Oui</Badge>
-                    ) : (
-                      <Badge variant="secondary">Non</Badge>
-                    )}
+                  <TableCell className="text-muted-foreground">
+                    {c.type_activite}
                   </TableCell>
-                  <TableCell className="text-muted-foreground hidden lg:table-cell">
-                    {c.created_at
-                      ? format(new Date(c.created_at), "dd MMM yyyy", { locale: fr })
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                      <MapPin
+                        aria-hidden="true"
+                        className="size-3 text-muted-foreground/70"
+                      />
+                      {c.zone ?? "—"}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {formatDateFr(c.created_at)}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {c.agent_nom
+                      ? `${c.agent_prenom ?? ""} ${c.agent_nom}`.trim()
                       : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <ContribuableQrDialog
-                      contribuableId={c.id}
-                      nom={c.nom}
-                      trigger={
-                        <Button variant="ghost" size="icon-sm" aria-label="Voir le QR code">
-                          <QrCodeIcon className="size-4" />
-                        </Button>
-                      }
-                    />
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <ContribuableQrDialog
+                        contribuable={{
+                          id: c.id,
+                          nom: c.nom,
+                          iuc: c.iuc,
+                          type_activite: c.type_activite,
+                          zone: c.zone ?? null,
+                          created_at: c.created_at ?? null,
+                        }}
+                      />
+                      <Button variant="ghost" size="icon-sm" aria-label="Plus">
+                        <MoreVertical
+                          className="size-3.5"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
-      )}
 
-      {total > 20 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            {Math.min((page - 1) * 20 + 1, total)}–{Math.min(page * 20, total)} sur {total}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+          <span className="text-xs text-muted-foreground">
+            {total > 0
+              ? `${startIdx}-${endIdx} sur ${total} · ${PAGE_SIZE} par page`
+              : "Aucun résultat"}
           </span>
-          <div className="flex gap-2">
-            {page > 1 ? (
-              <a href={`${ROUTES.contribuables}?page=${page - 1}${search ? `&search=${search}` : ""}`}>
-                <Button variant="outline" size="sm" className="gap-1.5">
-                  <ArrowLeftIcon className="size-3.5" />
-                  Précédent
-                </Button>
+          <div className="flex gap-1">
+            <Button
+              asChild
+              variant="outline"
+              size="icon-sm"
+              disabled={page <= 1}
+            >
+              <a
+                href={`?q=${search ?? ""}&page=${Math.max(1, page - 1)}`}
+                aria-disabled={page <= 1}
+                aria-label="Page précédente"
+              >
+                <ChevronLeft className="size-3.5" aria-hidden="true" />
               </a>
-            ) : (
-              <Button variant="outline" size="sm" disabled className="gap-1.5">
-                <ArrowLeftIcon className="size-3.5" />
-                Précédent
-              </Button>
-            )}
-            {page * 20 < total ? (
-              <a href={`${ROUTES.contribuables}?page=${page + 1}${search ? `&search=${search}` : ""}`}>
-                <Button variant="outline" size="sm" className="gap-1.5">
-                  Suivant
-                  <ArrowRightIcon className="size-3.5" />
-                </Button>
+            </Button>
+            <span className="inline-flex h-7 min-w-8 items-center justify-center rounded-md border border-input px-2 text-xs font-medium text-foreground">
+              {page} / {totalPages}
+            </span>
+            <Button
+              asChild
+              variant="outline"
+              size="icon-sm"
+              disabled={page >= totalPages}
+            >
+              <a
+                href={`?q=${search ?? ""}&page=${Math.min(totalPages, page + 1)}`}
+                aria-disabled={page >= totalPages}
+                aria-label="Page suivante"
+              >
+                <ChevronRight className="size-3.5" aria-hidden="true" />
               </a>
-            ) : (
-              <Button variant="outline" size="sm" disabled className="gap-1.5">
-                Suivant
-                <ArrowRightIcon className="size-3.5" />
-              </Button>
-            )}
+            </Button>
           </div>
         </div>
-      )}
-    </main>
+      </Card>
+    </div>
   );
 }

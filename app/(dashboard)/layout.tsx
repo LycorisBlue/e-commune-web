@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { getSession } from "@/lib/auth/session";
 import { ROUTES } from "@/lib/routes";
 
@@ -17,12 +16,12 @@ export default async function DashboardLayout({
   }
 
   return (
-    <SidebarProvider>
+    <div className="flex h-svh overflow-hidden bg-background">
       <AppSidebar userRole={session.user.role} />
-      <SidebarInset>
+      <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader user={session.user} />
-        <div className="flex flex-1 flex-col">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+        <main className="flex-1 overflow-y-auto">{children}</main>
+      </div>
+    </div>
   );
 }

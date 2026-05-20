@@ -1,7 +1,9 @@
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { AlertTriangle, CheckCircle2, Download } from "lucide-react";
 
-import { patenteService } from "@/lib/services/patente";
+import { GenerateButton } from "@/components/patente/generate-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -10,106 +12,203 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { getSession } from "@/lib/auth/session";
-import { redirect } from "next/navigation";
-import { ROUTES } from "@/lib/routes";
-import { GenerateRolesButton } from "@/components/patente/generate-button";
-import { AlertTriangleIcon } from "lucide-react";
+import { cached } from "@/lib/cache/server";
+import type { RolePatente } from "@/lib/models/role-patente";
+import { patenteService } from "@/lib/services/patente";
+import { fcfa, formatDateFr } from "@/lib/utils";
 
-const STATUT_BADGE: Record<string, { variant: "success" | "warning" | "destructive"; label: string }> = {
-  paye: { variant: "success", label: "Payé" },
-  en_attente: { variant: "warning", label: "En attente" },
-  annule: { variant: "destructive", label: "Annulé" },
-};
+const getRoles = cached(() => patenteService.getRolesList(), {
+  key: ["patente", "roles"],
+  tags: ["patente_roles"],
+  ttl: 120,
+});
+
+function StatusBadge({ status }: { status: RolePatente["statut"] }) {
+  if (status === "paye")
+    return (
+      <Badge variant="success" className="gap-1">
+        <CheckCircle2 className="size-3" aria-hidden="true" />
+        Payé
+      </Badge>
+    );
+  if (status === "en_retard")
+    return (
+      <Badge variant="destructive" className="gap-1">
+        <AlertTriangle className="size-3" aria-hidden="true" />
+        Retard +100%
+      </Badge>
+    );
+  return (
+    <Badge variant="warning" className="gap-1">
+      <AlertTriangle className="size-3" aria-hidden="true" />
+      En attente
+    </Badge>
+  );
+}
 
 export default async function PatentePage() {
-  const session = await getSession();
-  if (session?.user.role !== "regisseur") {
-    redirect(ROUTES.dashboard);
-  }
+  const roles = await getRoles();
 
-  const roles = await patenteService.getRolesList();
+  const stats = {
+    total: roles.length,
+    totalMontant: roles.reduce((a, r) => a + r.montantTotal, 0),
+    paye: roles.filter((r) => r.statut === "paye").length,
+    payeMontant: roles
+      .filter((r) => r.statut === "paye")
+      .reduce((a, r) => a + r.montantTotal, 0),
+    attente: roles.filter((r) => r.statut === "en_attente").length,
+    retard: roles.filter((r) => r.statut === "en_retard").length,
+    penalites: roles.reduce((a, r) => a + r.penalite, 0),
+  };
 
-  const currencyFormatter = new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "XOF",
-    maximumFractionDigits: 0,
-  });
+  const tauxPct = stats.total
+    ? Math.round((stats.paye / stats.total) * 100)
+    : 0;
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div className="flex flex-1 flex-col gap-6 p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Rôles de Patente</h1>
-          <p className="text-sm text-muted-foreground">
-            Émission et suivi des avis de paiement de la patente communale.
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Rôles de patente
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Génération mensuelle · majoration 100% en cas de retard (Loi
+            2003-489)
           </p>
         </div>
-
-        <GenerateRolesButton />
-      </div>
-
-      {roles.length === 0 ? (
-        <div className="rounded-lg border border-border p-8 text-center text-muted-foreground">
-          Aucun rôle de patente trouvé.
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5">
+            <Download aria-hidden="true" className="size-3.5" />
+            Exporter
+          </Button>
+          <GenerateButton />
         </div>
-      ) : (
-        <>
-          <Table>
-            <TableHeader>
+      </header>
+
+      <section
+        aria-label="Récapitulatif"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+      >
+        <Card className="gap-0 py-5">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              Rôles total
+            </div>
+            <div className="text-[28px] font-bold tracking-tight text-foreground">
+              {stats.total}
+            </div>
+            <div className="mt-1.5 font-mono text-xs text-muted-foreground">
+              Total émis : {fcfa(stats.totalMontant)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-0 border-l-[3px] border-l-success py-5">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">Payés</div>
+            <div className="text-[28px] font-bold tracking-tight text-success">
+              {stats.paye}
+            </div>
+            <div className="mt-1.5 font-mono text-xs text-muted-foreground">
+              {tauxPct}% · {fcfa(stats.payeMontant)}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-0 border-l-[3px] border-l-warning py-5">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              En attente
+            </div>
+            <div className="text-[28px] font-bold tracking-tight text-warning-foreground">
+              {stats.attente}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="gap-0 border-l-[3px] border-l-destructive py-5">
+          <CardContent>
+            <div className="mb-1.5 text-xs text-muted-foreground">
+              En retard (+ majoration)
+            </div>
+            <div className="text-[28px] font-bold tracking-tight text-destructive">
+              {stats.retard}
+            </div>
+            <div className="mt-1.5 font-mono text-xs text-muted-foreground">
+              Pénalités : {fcfa(stats.penalites)}
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card className="gap-0 py-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Référence</TableHead>
+              <TableHead>Contribuable</TableHead>
+              <TableHead>Montant patente</TableHead>
+              <TableHead>Pénalité</TableHead>
+              <TableHead>Total dû</TableHead>
+              <TableHead>Échéance</TableHead>
+              <TableHead>Statut</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {roles.length === 0 ? (
               <TableRow>
-                <TableHead>N° Rôle</TableHead>
-                <TableHead>Contribuable</TableHead>
-                <TableHead className="hidden md:table-cell">Échéance</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Principal</TableHead>
-                <TableHead className="text-right hidden sm:table-cell">Pénalité</TableHead>
-                <TableHead className="text-right">Total dû</TableHead>
+                <TableCell
+                  colSpan={7}
+                  className="py-12 text-center text-sm text-muted-foreground"
+                >
+                  Aucun rôle généré. Cliquez sur Générer les rôles.
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {roles.map((role) => {
-                const badge = STATUT_BADGE[role.statut] ?? { variant: "secondary" as const, label: role.statut };
-                return (
-                  <TableRow key={role.id}>
-                    <TableCell className="font-mono text-sm">#{role.id}</TableCell>
-                    <TableCell>
-                      <span className="font-medium">{role.contribuableNom ?? role.contribuableId}</span>
-                      {role.contribuableNom && (
-                        <div className="text-xs text-muted-foreground">{role.contribuableId}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {format(new Date(role.dateEcheance), "dd MMM yyyy", { locale: fr })}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={badge.variant}>{badge.label}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums hidden sm:table-cell">
-                      {currencyFormatter.format(role.montantPrincipal)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums hidden sm:table-cell">
-                      {role.penalite > 0 ? (
-                        <span className="text-destructive">{currencyFormatter.format(role.penalite)}</span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {currencyFormatter.format(role.montantTotal)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          <div className="bg-warning/5 border border-border rounded-lg px-4 py-3 text-sm text-warning-foreground flex items-start gap-2.5">
-            <AlertTriangleIcon className="size-4 mt-px shrink-0" />
-            <span>Conformément à la loi ivoirienne 2003-489, une pénalité de 100% est appliquée sur les rôles en souffrance.</span>
-          </div>
-        </>
-      )}
-    </main>
+            ) : (
+              roles.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-mono text-[11px] text-muted-foreground">
+                    {r.id.slice(0, 12)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-[13px] font-medium text-foreground">
+                      {r.contribuableNom ?? "—"}
+                    </div>
+                    <div className="font-mono text-[11px] text-muted-foreground/80">
+                      {r.contribuableId.slice(0, 8)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-mono text-[13px]">
+                    {fcfa(r.montantPrincipal)}
+                  </TableCell>
+                  <TableCell
+                    className={`font-mono text-[13px] ${
+                      r.penalite > 0
+                        ? "font-semibold text-destructive"
+                        : "text-muted-foreground/70"
+                    }`}
+                  >
+                    {r.penalite > 0 ? `+ ${fcfa(r.penalite)}` : "—"}
+                  </TableCell>
+                  <TableCell className="font-mono text-[13px] font-bold text-foreground">
+                    {fcfa(r.montantTotal)}
+                  </TableCell>
+                  <TableCell
+                    className={`text-xs ${
+                      r.statut === "en_retard"
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {formatDateFr(r.dateEcheance)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={r.statut} />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+    </div>
   );
 }

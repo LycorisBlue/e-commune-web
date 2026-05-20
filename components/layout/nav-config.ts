@@ -1,4 +1,16 @@
-import { LayoutDashboardIcon, BanknoteIcon, FileTextIcon, MapIcon, UsersIcon, TagIcon, ShieldCheckIcon, BellIcon, ScrollTextIcon, type LucideIcon } from "lucide-react";
+import {
+  BanknoteIcon,
+  BellIcon,
+  FileDownIcon,
+  FileTextIcon,
+  HistoryIcon,
+  LayoutDashboardIcon,
+  MapIcon,
+  ReceiptIcon,
+  UserCheckIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 import { ROUTES } from "@/lib/routes";
 import type { UserRole } from "@/lib/models/user";
@@ -23,7 +35,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Tableau de bord",
         href: ROUTES.dashboard,
         icon: LayoutDashboardIcon,
-        roles: ["maire", "dgs"],
+        roles: ["maire", "dgs", "regisseur"],
       },
       {
         label: "Cartographie",
@@ -31,33 +43,16 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: MapIcon,
         roles: ["maire", "dgs"],
       },
-      {
-        label: "Alertes",
-        href: ROUTES.alertes,
-        icon: BellIcon,
-        roles: ["maire", "dgs", "regisseur"],
-      },
-    ],
-  },
-  {
-    label: "Gestion",
-    items: [
-      {
-        label: "Agents",
-        href: ROUTES.agents,
-        icon: ShieldCheckIcon,
-        roles: ["regisseur"],
-      },
     ],
   },
   {
     label: "Contribuables",
     items: [
       {
-        label: "Contribuables",
+        label: "Liste contribuables",
         href: ROUTES.contribuables,
-        icon: UsersIcon,
-        roles: ["regisseur", "dgs", "maire"],
+        icon: UserCheckIcon,
+        roles: ["maire", "dgs", "regisseur"],
       },
     ],
   },
@@ -67,14 +62,14 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Encaissements",
         href: ROUTES.encaissements,
-        icon: BanknoteIcon,
-        roles: ["regisseur"],
+        icon: ReceiptIcon,
+        roles: ["regisseur", "dgs"],
       },
       {
-        label: "Journal d'audit",
-        href: ROUTES.auditLogs,
-        icon: ScrollTextIcon,
-        roles: ["regisseur", "dgs", "maire"],
+        label: "Export SIGCOT",
+        href: ROUTES.exportSigcot,
+        icon: FileDownIcon,
+        roles: ["regisseur"],
       },
     ],
   },
@@ -84,7 +79,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         label: "Types de taxes",
         href: ROUTES.taxes,
-        icon: TagIcon,
+        icon: BanknoteIcon,
         roles: ["regisseur", "dgs"],
       },
       {
@@ -92,6 +87,29 @@ export const NAV_SECTIONS: NavSection[] = [
         href: ROUTES.patente,
         icon: FileTextIcon,
         roles: ["regisseur"],
+      },
+    ],
+  },
+  {
+    label: "Gestion",
+    items: [
+      {
+        label: "Équipe",
+        href: ROUTES.agents,
+        icon: UsersIcon,
+        roles: ["regisseur", "dgs"],
+      },
+      {
+        label: "Alertes",
+        href: ROUTES.alertes,
+        icon: BellIcon,
+        roles: ["maire", "dgs", "regisseur"],
+      },
+      {
+        label: "Audit",
+        href: ROUTES.auditLogs,
+        icon: HistoryIcon,
+        roles: ["maire", "dgs"],
       },
     ],
   },
