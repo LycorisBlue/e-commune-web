@@ -5,6 +5,7 @@ export const AgentSchema = z.object({
   email: z.string(),
   nom: z.string(),
   prenom: z.string().nullable().optional(),
+  telephone: z.string().nullable().optional(),
   role: z.string(),
   actif: z.union([z.boolean(), z.number()]),
   zones: z.array(z.string()),

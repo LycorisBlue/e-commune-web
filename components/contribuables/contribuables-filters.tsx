@@ -2,19 +2,30 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Filter, Search } from "lucide-react";
+import { Filter, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface Props {
   initialSearch: string;
+  initialZone: string;
+  initialActivite: string;
+  zones: string[];
+  activites: string[];
   totalShown: number;
   total: number;
 }
 
+const SELECT_CLS =
+  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+
 export function ContribuablesFilters({
   initialSearch,
+  initialZone,
+  initialActivite,
+  zones,
+  activites,
   totalShown,
   total,
 }: Props) {
@@ -24,20 +35,29 @@ export function ContribuablesFilters({
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const q = String(fd.get("q") ?? "").trim();
     const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    startTransition(() => {
-      router.push(`?${params.toString()}`);
-    });
+    const q      = String(fd.get("q")       ?? "").trim();
+    const zone   = String(fd.get("zone")     ?? "").trim();
+    const activite = String(fd.get("activite") ?? "").trim();
+    if (q)       params.set("q", q);
+    if (zone)    params.set("zone", zone);
+    if (activite) params.set("activite", activite);
+    startTransition(() => router.push(`?${params.toString()}`));
+  };
+
+  const hasFilters = initialSearch || initialZone || initialActivite;
+
+  const clearAll = () => {
+    startTransition(() => router.push("?"));
   };
 
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3"
+      className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3"
     >
-      <div className="relative max-w-[320px] flex-1">
+      {/* Recherche texte */}
+      <div className="relative min-w-[200px] flex-1 max-w-[280px]">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-2.5 top-1/2 size-[14px] -translate-y-1/2 text-muted-foreground"
@@ -47,25 +67,60 @@ export function ContribuablesFilters({
           name="q"
           defaultValue={initialSearch}
           placeholder="Rechercher par nom ou IUC…"
-          className="h-9 pl-8"
+          className="h-8 pl-8"
         />
       </div>
 
+      {/* Filtre zone */}
+      <div className="flex items-center gap-1.5">
+        <Filter aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+        <select
+          name="zone"
+          defaultValue={initialZone}
+          aria-label="Filtrer par zone"
+          className={SELECT_CLS}
+        >
+          <option value="">Zone : toutes</option>
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Filtre activité */}
+      <select
+        name="activite"
+        defaultValue={initialActivite}
+        aria-label="Filtrer par activité"
+        className={SELECT_CLS}
+      >
+        <option value="">Activité : toutes</option>
+        {activites.map((a) => (
+          <option key={a} value={a}>
+            {a}
+          </option>
+        ))}
+      </select>
+
       <Button type="submit" size="sm" disabled={pending}>
-        {pending ? "Recherche…" : "Rechercher"}
+        {pending ? "Filtrage…" : "Filtrer"}
       </Button>
 
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" className="gap-1.5">
-          <Filter aria-hidden="true" className="size-3" />
-          Zone : toutes
-          <ChevronDown aria-hidden="true" className="size-3" />
+      {hasFilters ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="gap-1 text-muted-foreground"
+          onClick={clearAll}
+          disabled={pending}
+        >
+          <X className="size-3" aria-hidden="true" />
+          Réinitialiser
         </Button>
-        <Button type="button" variant="outline" size="sm" className="gap-1.5">
-          Activité : toutes
-          <ChevronDown aria-hidden="true" className="size-3" />
-        </Button>
-      </div>
+      ) : null}
 
       <span className="ml-auto text-xs text-muted-foreground">
         <strong className="text-foreground">{totalShown}</strong> sur {total}{" "}

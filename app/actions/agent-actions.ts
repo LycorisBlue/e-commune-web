@@ -10,6 +10,7 @@ export async function createAgentAction(
   const email = formData.get("email") as string;
   const nom = formData.get("nom") as string;
   const prenom = formData.get("prenom") as string;
+  const telephone = formData.get("telephone") as string;
   const password = formData.get("password") as string;
   const role = formData.get("role") as string;
   const zonesRaw = formData.get("zones") as string;
@@ -23,6 +24,7 @@ export async function createAgentAction(
       email,
       nom,
       prenom: prenom || undefined,
+      telephone: telephone || undefined,
       password,
       role: role || "agent_collecteur",
       zones: zonesRaw ? zonesRaw.split(",").map((z) => z.trim()).filter(Boolean) : [],
@@ -43,6 +45,7 @@ export async function updateAgentAction(
   const email = formData.get("email") as string;
   const nom = formData.get("nom") as string;
   const prenom = formData.get("prenom") as string;
+  const telephone = formData.get("telephone") as string;
   const password = formData.get("password") as string;
   const zonesRaw = formData.get("zones") as string;
 
@@ -54,6 +57,7 @@ export async function updateAgentAction(
     if (email) payload.email = email;
     if (nom) payload.nom = nom;
     if (prenom !== undefined) payload.prenom = prenom || undefined;
+    if (telephone !== undefined) payload.telephone = telephone || null;
     if (password) payload.password = password;
     if (zonesRaw !== undefined) payload.zones = zonesRaw ? zonesRaw.split(",").map((z) => z.trim()).filter(Boolean) : [];
 

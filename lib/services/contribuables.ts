@@ -21,6 +21,7 @@ function mapRow(c: any): Contribuable {
     iuc: c.iuc,
     nom: c.nom,
     nif_cni: c.nif_cni ?? null,
+    telephone: c.telephone ?? null,
     type_activite: c.type_activite,
     zone: c.zone ?? null,
     photo_url: c.photo_url ?? null,
@@ -36,18 +37,20 @@ function mapRow(c: any): Contribuable {
 }
 
 export const contribuablesService = {
-  async list(filters?: { search?: string; page?: number; limit?: number }): Promise<{
+  async list(filters?: { search?: string; zone?: string; typeActivite?: string; page?: number; limit?: number }, token?: string): Promise<{
     data: Contribuable[];
     total: number;
     page: number;
     limit: number;
   }> {
     const query: Record<string, string> = {};
-    if (filters?.search) query.search = filters.search;
-    if (filters?.page)   query.page = String(filters.page);
-    if (filters?.limit)  query.limit = String(filters.limit);
+    if (filters?.search)       query.search = filters.search;
+    if (filters?.zone)         query.zone = filters.zone;
+    if (filters?.typeActivite) query.type_activite = filters.typeActivite;
+    if (filters?.page)         query.page = String(filters.page);
+    if (filters?.limit)        query.limit = String(filters.limit);
 
-    const res = await apiServer.get<unknown>(CONTRIBUABLE_ENDPOINTS.list, { query });
+    const res = await apiServer.get<unknown>(CONTRIBUABLE_ENDPOINTS.list, { query, token });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = res as any;
     const rows = Array.isArray(raw) ? raw : (raw.data ?? []);
@@ -60,6 +63,7 @@ export const contribuablesService = {
     iuc?: string;
     nom: string;
     nif_cni?: string;
+    telephone?: string;
     type_activite: string;
     zone?: string;
     type_taxe_ids?: string[];
@@ -86,8 +90,20 @@ export const contribuablesService = {
     };
   },
 
-  async getContribuablesGeo(): Promise<GeoContribuable[]> {
-    const res = await apiServer.get<unknown>(CONTRIBUABLE_ENDPOINTS.map);
+  async getZones(token?: string): Promise<string[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw: any = await apiServer.get(CONTRIBUABLE_ENDPOINTS.metaZones, { token });
+    return (raw.data as string[]) ?? [];
+  },
+
+  async getActivites(token?: string): Promise<string[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw: any = await apiServer.get(CONTRIBUABLE_ENDPOINTS.metaActivites, { token });
+    return (raw.data as string[]) ?? [];
+  },
+
+  async getContribuablesGeo(token?: string): Promise<GeoContribuable[]> {
+    const res = await apiServer.get<unknown>(CONTRIBUABLE_ENDPOINTS.map, { token });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = res as any;
     const fc = raw.data ?? raw;

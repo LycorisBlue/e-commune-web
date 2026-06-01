@@ -1,11 +1,8 @@
 import {
   AlertTriangle,
   ArrowUp,
-  Calendar,
-  ChevronDown,
   ChevronRight,
   Coins,
-  Download,
   TrendingUp,
   UserCheck,
   Users,
@@ -20,42 +17,50 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
+import { EncaissementsExportButton } from "@/components/encaissements/encaissements-export-button";
 import { cached } from "@/lib/cache/server";
+import { getAccessToken } from "@/lib/auth/tokens";
 import { getSession } from "@/lib/auth/session";
+import {
+  computeDateRange,
+  PERIODE_LABELS,
+  type Periode,
+} from "@/lib/date-range";
 import { ROUTES } from "@/lib/routes";
+import { agentsService } from "@/lib/services/agents";
 import { auditService } from "@/lib/services/audit";
 import { dashboardService } from "@/lib/services/dashboard";
 import { fcfa, formatDateTimeFr } from "@/lib/utils";
 
-const getKpis = cached(() => dashboardService.getDashboardKpis(), {
-  key: ["dashboard", "kpis"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
+const getKpis = cached(
+  (token: string, from: string, to: string, agentId?: string) =>
+    dashboardService.getDashboardKpis(token, from, to, agentId),
+  { key: ["dashboard", "kpis"], tags: ["dashboard_kpis"], ttl: 60 },
+);
 
-const getEvolution = cached((days: number) => dashboardService.getEvolution(days), {
-  key: ["dashboard", "evolution"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
+const getEvolution = cached(
+  (token: string, from: string, to: string, agentId?: string) =>
+    dashboardService.getEvolution(token, from, to, agentId),
+  { key: ["dashboard", "evolution"], tags: ["dashboard_kpis"], ttl: 60 },
+);
 
-const getParAgent = cached(() => dashboardService.getParAgent(), {
-  key: ["dashboard", "par-agent"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
+const getParAgent = cached(
+  (token: string, from: string, to: string, agentId?: string) =>
+    dashboardService.getParAgent(token, from, to, agentId),
+  { key: ["dashboard", "par-agent"], tags: ["dashboard_kpis"], ttl: 60 },
+);
 
-const getParZone = cached(() => dashboardService.getParZone(), {
-  key: ["dashboard", "par-zone"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
+const getParZone = cached(
+  (token: string, from: string, to: string, agentId?: string) =>
+    dashboardService.getParZone(token, from, to, agentId),
+  { key: ["dashboard", "par-zone"], tags: ["dashboard_kpis"], ttl: 60 },
+);
 
-const getActivity = cached(() => auditService.list({ page: 1, limit: 5 }), {
-  key: ["dashboard", "activity"],
-  tags: ["audit_logs", "dashboard_kpis"],
-  ttl: 30,
-});
+const getActivity = cached(
+  (token: string) => auditService.list({ page: 1, limit: 5 }, token),
+  { key: ["dashboard", "activity"], tags: ["audit_logs", "dashboard_kpis"], ttl: 30 },
+);
 
 const AGENT_COLORS = [
   "var(--primary)",
@@ -114,12 +119,7 @@ function MoneyAvatar({ initials, color }: { initials: string; color: string }) {
 }
 
 function initialsOf(name: string): string {
-  return name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 }
 
 function formatHm(iso: string): string {
@@ -129,17 +129,30 @@ function formatHm(iso: string): string {
 }
 
 function formatActionLabel(action: string): string {
-  return action
-    .toLowerCase()
-    .replace(/_/g, " ")
-    .replace(/^./, (s) => s.toUpperCase());
+  return action.toLowerCase().replace(/_/g, " ").replace(/^./, (s) => s.toUpperCase());
 }
 
-export default async function DashboardPage() {
-  const session = await getSession();
-  const greetingName =
-    session?.user.lastname || session?.user.firstname || "";
+interface PageProps {
+  searchParams: Promise<{
+    periode?: string;
+    from?: string;
+    to?: string;
+    agent_id?: string;
+    agent_nom?: string;
+  }>;
+}
 
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const sp = await searchParams;
+  const [session, token] = await Promise.all([getSession(), getAccessToken()]);
+  const tk = token ?? "";
+
+  const periode = (sp.periode as Periode) || "mois";
+  const { from, to } = computeDateRange(periode, sp.from, sp.to);
+  const agentId = sp.agent_id || undefined;
+  const agentNom = sp.agent_nom || undefined;
+
+  const greetingName = session?.user.lastname || session?.user.firstname || "";
   const today = new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
     day: "numeric",
@@ -147,24 +160,36 @@ export default async function DashboardPage() {
     year: "numeric",
   }).format(new Date());
 
-  const [kpis, evolution, parAgent, parZone, activity] = await Promise.all([
-    getKpis(),
-    getEvolution(14),
-    getParAgent(),
-    getParZone(),
-    getActivity(),
-  ]);
+  const fallbackKpis = {
+    recettesDuJour: 0, tauxRecouvrement: 0, objectifMensuel: 0,
+    contribuablesRecenses: 0, nbAgents: 0, nbEnAttenteValidation: 0,
+  };
+
+  const [kpis, evolution, parAgent, parZone, activity, agentsRes] =
+    await Promise.all([
+      getKpis(tk, from, to, agentId).catch(() => fallbackKpis),
+      getEvolution(tk, from, to, agentId).catch(() => []),
+      getParAgent(tk, from, to, agentId).catch(() => []),
+      getParZone(tk, from, to, agentId).catch(() => []),
+      getActivity(tk).catch(() => ({ data: [], total: 0, page: 1, limit: 5 })),
+      agentsService.list({ limit: 100 }, tk).catch(() => ({ data: [], total: 0, page: 1, limit: 100 })),
+    ]);
+
+  const agents = agentsRes.data.map((a) => ({
+    id: a.id,
+    nom: a.nom,
+    prenom: a.prenom,
+    role: a.role,
+  }));
 
   const totalZones = parZone.reduce((acc, z) => acc + z.total_encaisse, 0) || 1;
-  const topAgents = [...parAgent]
-    .sort((a, b) => b.total_encaisse - a.total_encaisse)
-    .slice(0, 5);
+  const topAgents = [...parAgent].sort((a, b) => b.total_encaisse - a.total_encaisse).slice(0, 5);
 
   const evoData = evolution.map((p) => p.total);
   const evoLabels = evolution.map((p) => {
     const d = new Date(p.jour);
     return Number.isNaN(d.getTime())
-      ? p.jour.slice(-2)
+      ? String(p.jour).slice(-2)
       : ["D", "L", "M", "M", "J", "V", "S"][d.getDay()];
   });
 
@@ -173,9 +198,7 @@ export default async function DashboardPage() {
     : 0;
 
   const tauxPct = Math.round(kpis.tauxRecouvrement);
-  const recettesMois = Math.round(
-    (kpis.objectifMensuel * kpis.tauxRecouvrement) / 100,
-  );
+  const periodeLabel = PERIODE_LABELS[periode];
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -185,33 +208,46 @@ export default async function DashboardPage() {
             Bonjour{greetingName ? `, ${greetingName}` : ""}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Voici l&apos;activité de Séguéla — {today}
+            Tableau de bord — {today}
+            {agentNom ? (
+              <span className="ml-1 font-medium text-primary">
+                · {agentNom}
+              </span>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <Calendar className="size-3.5" aria-hidden="true" />
-            Mai 2026
-            <ChevronDown className="size-3" aria-hidden="true" />
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href={`/encaissements?periode=${periode}${agentId ? `&agent_id=${agentId}&agent_nom=${encodeURIComponent(agentNom ?? "")}` : ""}`}>
+              Voir les encaissements
+            </Link>
           </Button>
-          <Button size="sm" className="gap-1.5">
-            <Download className="size-3.5" aria-hidden="true" />
-            Exporter le rapport
-          </Button>
+          <EncaissementsExportButton from={from} to={to} />
         </div>
       </header>
 
+      {/* Filtres */}
+      <DashboardFilters
+        agents={agents}
+        periode={periode}
+        from={from}
+        to={to}
+        agentId={agentId}
+        agentNom={agentNom}
+      />
+
+      {/* KPIs */}
       <section
         aria-label="Indicateurs clés"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {[
           {
-            label: "Recettes du jour",
+            label: `Recettes — ${periodeLabel}`,
             value: fcfa(kpis.recettesDuJour).replace(" FCFA", ""),
             unit: "FCFA",
             Icon: Coins,
-            delta: "Aujourd'hui",
+            delta: `${from === to ? from : `${from} → ${to}`}`,
             deltaDir: "up" as const,
             hint: "Encaissements validés",
           },
@@ -224,11 +260,11 @@ export default async function DashboardPage() {
             hint: "Registre actif",
           },
           {
-            label: "Agents",
+            label: "Agents actifs",
             value: String(kpis.nbAgents),
             Icon: Users,
             delta: "Équipe",
-            hint: "Tous statuts",
+            hint: "Agents collecteurs",
           },
           {
             label: "En attente validation",
@@ -268,17 +304,11 @@ export default async function DashboardPage() {
                   ) : null}
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1 text-xs font-semibold ${deltaTone}`}
-                  >
-                    {k.deltaDir === "up" ? (
-                      <ArrowUp className="size-3" aria-hidden="true" />
-                    ) : null}
+                  <span className={`inline-flex items-center gap-1 text-xs font-semibold ${deltaTone}`}>
+                    {k.deltaDir === "up" ? <ArrowUp className="size-3" aria-hidden="true" /> : null}
                     {k.delta}
                   </span>
-                  <span className="text-[11px] text-muted-foreground/80">
-                    {k.hint}
-                  </span>
+                  <span className="text-[11px] text-muted-foreground/80">{k.hint}</span>
                 </div>
               </CardContent>
             </Card>
@@ -286,16 +316,17 @@ export default async function DashboardPage() {
         })}
       </section>
 
+      {/* Évolution + Classement agents */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader className="flex flex-row items-start justify-between">
               <div>
                 <CardTitle className="text-sm font-semibold">
-                  Taux de recouvrement
+                  Taux de recouvrement patente
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Objectif mensuel : {fcfa(kpis.objectifMensuel)}
+                  Mois courant — rôles patente
                 </p>
               </div>
               <Badge variant="success" className="gap-1">
@@ -309,7 +340,7 @@ export default async function DashboardPage() {
                   {tauxPct} %
                 </span>
                 <span className="text-[13px] text-muted-foreground">
-                  · {fcfa(recettesMois)} / {fcfa(kpis.objectifMensuel)}
+                  · {fcfa(kpis.recettesDuJour)} encaissé
                 </span>
               </div>
               <div className="relative h-2.5 overflow-hidden rounded-full bg-muted">
@@ -325,10 +356,11 @@ export default async function DashboardPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-sm font-semibold">
-                  Évolution des recettes — 14 derniers jours
+                  Évolution des recettes — {periodeLabel}
+                  {agentNom ? ` · ${agentNom}` : ""}
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Moyenne quotidienne : {fcfa(evoAvg)}
+                  Moyenne journalière : {fcfa(evoAvg)}
                 </p>
               </div>
             </CardHeader>
@@ -347,10 +379,10 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-semibold">
-              Classement agents
+              {agentId ? "Détail agent" : "Classement agents"}
             </CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Par montant collecté
+              Par montant collecté — {periodeLabel}
             </p>
           </CardHeader>
           <CardContent>
@@ -363,10 +395,7 @@ export default async function DashboardPage() {
                 {topAgents.map((a, i) => {
                   const name = a.agent ?? "—";
                   return (
-                    <li
-                      key={a.agent_id ?? i}
-                      className="flex items-center gap-2.5"
-                    >
+                    <li key={a.agent_id ?? i} className="flex items-center gap-2.5">
                       <span
                         className={`w-5 text-center text-xs font-semibold ${
                           i < 3 ? "text-primary" : "text-muted-foreground/70"
@@ -383,7 +412,7 @@ export default async function DashboardPage() {
                           {name}
                         </div>
                         <div className="truncate text-[11px] text-muted-foreground">
-                          {a.nb_encaissements} encaissements
+                          {a.nb_encaissements} encaissement{a.nb_encaissements > 1 ? "s" : ""}
                         </div>
                       </div>
                       <span className="text-[13px] font-semibold text-foreground">
@@ -398,12 +427,11 @@ export default async function DashboardPage() {
         </Card>
       </section>
 
+      {/* Activité + Zones */}
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-semibold">
-              Activité en direct
-            </CardTitle>
+            <CardTitle className="text-sm font-semibold">Activité en direct</CardTitle>
             <Button asChild variant="ghost" size="sm" className="gap-1">
               <Link href={ROUTES.auditLogs}>
                 Voir le journal d&apos;audit
@@ -420,15 +448,12 @@ export default async function DashboardPage() {
               <ul className="flex flex-col">
                 {activity.data.map((a, i) => {
                   const actor =
-                    `${a.user_prenom ?? ""} ${a.user_nom ?? ""}`.trim() ||
-                    "Système";
+                    `${a.user_prenom ?? ""} ${a.user_nom ?? ""}`.trim() || "Système";
                   return (
                     <li
                       key={a.id}
                       className={`flex items-center gap-3 py-2.5 ${
-                        i < activity.data.length - 1
-                          ? "border-b border-border"
-                          : ""
+                        i < activity.data.length - 1 ? "border-b border-border" : ""
                       }`}
                     >
                       <span
@@ -437,18 +462,11 @@ export default async function DashboardPage() {
                       >
                         {formatHm(a.created_at)}
                       </span>
-                      <span
-                        className="size-2 shrink-0 rounded-full bg-primary"
-                        aria-hidden="true"
-                      />
+                      <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                       <p className="text-[13px]">
                         <strong className="font-semibold">{actor}</strong>{" "}
-                        <span className="text-muted-foreground">
-                          {formatActionLabel(a.action)}
-                        </span>{" "}
-                        <span className="text-muted-foreground">
-                          · {a.entity_type}
-                        </span>
+                        <span className="text-muted-foreground">{formatActionLabel(a.action)}</span>{" "}
+                        <span className="text-muted-foreground">· {a.entity_type}</span>
                       </p>
                     </li>
                   );
@@ -460,18 +478,14 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">
-              Répartition par zone
-            </CardTitle>
+            <CardTitle className="text-sm font-semibold">Répartition par zone</CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Recettes par zone de collecte
+              Recettes par zone — {periodeLabel}
             </p>
           </CardHeader>
           <CardContent>
             {parZone.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Pas de données zone.
-              </p>
+              <p className="text-xs text-muted-foreground">Pas de données zone.</p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {parZone.map((z) => {
@@ -479,9 +493,7 @@ export default async function DashboardPage() {
                   return (
                     <li key={z.zone ?? ""}>
                       <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">
-                          {z.zone ?? "—"}
-                        </span>
+                        <span className="font-medium text-foreground">{z.zone ?? "—"}</span>
                         <span className="font-mono text-muted-foreground">
                           {fcfa(z.total_encaisse)} · {pct}%
                         </span>

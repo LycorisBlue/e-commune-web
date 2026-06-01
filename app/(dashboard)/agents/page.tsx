@@ -1,7 +1,9 @@
-import { Download, MapPin, MoreVertical } from "lucide-react";
+import { MapPin } from "lucide-react";
 
+import { AgentActionsMenu } from "@/components/agents/agent-actions-menu";
 import { AgentFormDialog } from "@/components/agents/agent-form-dialog";
 import { Button } from "@/components/ui/button";
+import { CsvExportButton } from "@/components/ui/csv-export-button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -11,15 +13,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getAccessToken } from "@/lib/auth/tokens";
 import { cached } from "@/lib/cache/server";
 import { agentsService } from "@/lib/services/agents";
 import { fcfa } from "@/lib/utils";
 
-const getAgents = cached(() => agentsService.list({ page: 1, limit: 100 }), {
-  key: ["agents", "list"],
-  tags: ["agents_list"],
-  ttl: 60,
-});
+const getAgents = cached(
+  (token: string) => agentsService.list({ page: 1, limit: 100 }, token),
+  { key: ["agents", "list"], tags: ["agents_list"], ttl: 60 },
+);
 
 const ROLE_LABEL: Record<string, { label: string; classes: string }> = {
   maire: { label: "Maire", classes: "bg-muted text-foreground" },
@@ -38,7 +40,8 @@ function initialsOf(name: string): string {
 }
 
 export default async function AgentsPage() {
-  const { data: team, total } = await getAgents();
+  const token = await getAccessToken();
+  const { data: team, total } = await getAgents(token ?? "");
 
   const stats = {
     total,
@@ -60,10 +63,10 @@ export default async function AgentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <Download aria-hidden="true" className="size-3.5" />
-            Exporter
-          </Button>
+          <CsvExportButton
+            apiPath="agents"
+            filename={`agents-${new Date().toISOString().slice(0, 10)}.csv`}
+          />
           <AgentFormDialog />
         </div>
       </header>
@@ -207,16 +210,7 @@ export default async function AgentsPage() {
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         <AgentFormDialog agent={m} />
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Plus"
-                        >
-                          <MoreVertical
-                            className="size-3.5"
-                            aria-hidden="true"
-                          />
-                        </Button>
+                        <AgentActionsMenu agentId={m.id} actif={isActif} />
                       </div>
                     </TableCell>
                   </TableRow>

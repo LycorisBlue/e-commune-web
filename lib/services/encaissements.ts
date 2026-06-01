@@ -30,24 +30,36 @@ function mapRow(e: any): Encaissement {
 
 export const encaissementsService = {
   async getEncaissements(filters?: {
+    from?: string;
+    to?: string;
     date?: string;
     agentId?: string;
+    contribuableId?: string;
     statut?: string;
     page?: number;
     limit?: number;
-  }): Promise<{ data: Encaissement[]; total: number; page: number; limit: number }> {
+  }, token?: string): Promise<{ data: Encaissement[]; total: number; page: number; limit: number }> {
     const query: Record<string, string> = {};
-    if (filters?.date) {
+
+    if (filters?.from) {
+      query.from = filters.from.includes("T") ? filters.from : `${filters.from}T00:00:00Z`;
+    } else if (filters?.date) {
       query.from = `${filters.date}T00:00:00Z`;
+    }
+    if (filters?.to) {
+      query.to = filters.to.includes("T") ? filters.to : `${filters.to}T23:59:59Z`;
+    } else if (filters?.date) {
       query.to = `${filters.date}T23:59:59Z`;
     }
-    if (filters?.agentId) query.agent_id = filters.agentId;
-    if (filters?.statut)  query.statut = filters.statut;
-    if (filters?.page)    query.page = String(filters.page);
-    if (filters?.limit)   query.limit = String(filters.limit);
+
+    if (filters?.agentId)       query.agent_id = filters.agentId;
+    if (filters?.contribuableId) query.contribuable_id = filters.contribuableId;
+    if (filters?.statut)        query.statut = filters.statut;
+    if (filters?.page)          query.page = String(filters.page);
+    if (filters?.limit)         query.limit = String(filters.limit);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(ENCAISSEMENT_ENDPOINTS.list, { query });
+    const raw: any = await apiServer.get(ENCAISSEMENT_ENDPOINTS.list, { query, token });
     const rows = Array.isArray(raw) ? raw : (raw.data ?? []);
     const data = z.array(EncaissementSchema).parse(rows.map(mapRow));
 
