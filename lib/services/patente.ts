@@ -6,9 +6,9 @@ import { RolePatenteSchema, type RolePatente } from "@/lib/models/role-patente";
 import { z } from "zod";
 
 export const patenteService = {
-  async getRolesList(): Promise<RolePatente[]> {
+  async getRolesList(token?: string): Promise<RolePatente[]> {
     const { IS_DEV, kBypassAuth } = await import("@/lib/dev-flags");
-    
+
     if (IS_DEV && kBypassAuth) {
       // Mock data
       const mockData: RolePatente[] = [
@@ -47,7 +47,7 @@ export const patenteService = {
       return z.array(RolePatenteSchema).parse(mockData);
     }
 
-    const res = await apiServer.get<unknown>(PATENTE_ENDPOINTS.roles);
+    const res = await apiServer.get<unknown>(PATENTE_ENDPOINTS.roles, { token });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rawRes = res as any;
     const data = rawRes.data || rawRes;

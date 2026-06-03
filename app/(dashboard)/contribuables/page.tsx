@@ -103,6 +103,17 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
         </div>
       </header>
 
+      {/* Filtres — en haut de page, s'appliquent aux stats et au tableau */}
+      <ContribuablesFilters
+        initialSearch={search ?? ""}
+        initialZone={zone ?? ""}
+        initialActivite={activite ?? ""}
+        zones={zones}
+        activites={activites}
+        totalShown={contribuables.length}
+        total={total}
+      />
+
       <section
         aria-label="Statistiques"
         className="grid grid-cols-2 gap-4 lg:grid-cols-4"
@@ -127,15 +138,6 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
       </section>
 
       <Card className="gap-0 py-0">
-        <ContribuablesFilters
-          initialSearch={search ?? ""}
-          initialZone={zone ?? ""}
-          initialActivite={activite ?? ""}
-          zones={zones}
-          activites={activites}
-          totalShown={contribuables.length}
-          total={total}
-        />
 
         <Table>
           <TableHeader>

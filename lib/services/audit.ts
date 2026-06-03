@@ -6,16 +6,19 @@ import { AuditLogSchema, type AuditLog } from "@/lib/models/audit-log";
 import { z } from "zod";
 
 export const auditService = {
-  async list(params?: {
-    user_id?: string;
-    action?: string;
-    entity_type?: string;
-    entity_id?: string;
-    from?: string;
-    to?: string;
-    page?: number;
-    limit?: number;
-  }): Promise<{ data: AuditLog[]; total: number; page: number; limit: number }> {
+  async list(
+    params?: {
+      user_id?: string;
+      action?: string;
+      entity_type?: string;
+      entity_id?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      limit?: number;
+    },
+    token?: string,
+  ): Promise<{ data: AuditLog[]; total: number; page: number; limit: number }> {
     const query: Record<string, string> = {};
     if (params?.user_id) query.user_id = params.user_id;
     if (params?.action) query.action = params.action;
@@ -27,7 +30,7 @@ export const auditService = {
     if (params?.limit) query.limit = String(params.limit);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(AUDIT_ENDPOINTS.list, { query });
+    const raw: any = await apiServer.get(AUDIT_ENDPOINTS.list, { query, token });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return {
       data: z.array(AuditLogSchema).parse(rows),

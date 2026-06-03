@@ -63,7 +63,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Encaissements",
         href: ROUTES.encaissements,
         icon: ReceiptIcon,
-        roles: ["regisseur", "dgs"],
+        roles: ["regisseur", "dgs", "maire"],
       },
       {
         label: "Export SIGCOT",
@@ -109,7 +109,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Audit",
         href: ROUTES.auditLogs,
         icon: HistoryIcon,
-        roles: ["maire", "dgs"],
+        roles: ["regisseur", "dgs"],
       },
     ],
   },

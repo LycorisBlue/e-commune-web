@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 
 import { EncaissementsExportButton } from "@/components/encaissements/encaissements-export-button";
+import { EncaissementsFilters } from "@/components/encaissements/encaissements-filters";
 import { EncaissementsTable } from "@/components/encaissements/encaissements-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -134,12 +135,14 @@ export default async function EncaissementsPage({ searchParams }: PageProps) {
     .filter(Boolean)
     .join(" · ");
 
-  const agents = agentsRes.data.map((a) => ({
-    id: a.id,
-    nom: a.nom,
-    prenom: a.prenom,
-    role: a.role,
-  }));
+  const agents = agentsRes.data
+    .filter((a) => a.role === "agent_collecteur")
+    .map((a) => ({
+      id: a.id,
+      nom: a.nom,
+      prenom: a.prenom,
+      role: a.role,
+    }));
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -162,6 +165,18 @@ export default async function EncaissementsPage({ searchParams }: PageProps) {
           </Button>
         </div>
       </header>
+
+      {/* Filtres — en haut de page, s'appliquent aux KPIs et au tableau */}
+      <EncaissementsFilters
+        agents={agents}
+        periode={periode}
+        from={from}
+        to={to}
+        agentId={agentId}
+        agentNom={agentNom}
+        contribuableId={contribuableId}
+        contribuableNom={contribuableNom}
+      />
 
       <section
         aria-label={kpiTitle}
@@ -242,7 +257,6 @@ export default async function EncaissementsPage({ searchParams }: PageProps) {
         contribuableNom={contribuableNom}
         agentId={agentId}
         agentNom={agentNom}
-        agents={agents}
       />
     </div>
   );

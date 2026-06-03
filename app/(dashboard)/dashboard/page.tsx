@@ -31,6 +31,7 @@ import { ROUTES } from "@/lib/routes";
 import { agentsService } from "@/lib/services/agents";
 import { auditService } from "@/lib/services/audit";
 import { dashboardService } from "@/lib/services/dashboard";
+import { patenteService } from "@/lib/services/patente";
 import { fcfa, formatDateTimeFr } from "@/lib/utils";
 
 const getKpis = cached(
@@ -60,6 +61,11 @@ const getParZone = cached(
 const getActivity = cached(
   (token: string) => auditService.list({ page: 1, limit: 5 }, token),
   { key: ["dashboard", "activity"], tags: ["audit_logs", "dashboard_kpis"], ttl: 30 },
+);
+
+const getPatenteRoles = cached(
+  (token: string) => patenteService.getRolesList(token),
+  { key: ["dashboard", "patente-roles"], tags: ["patente_roles"], ttl: 120 },
 );
 
 const AGENT_COLORS = [
@@ -165,7 +171,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     contribuablesRecenses: 0, nbAgents: 0, nbEnAttenteValidation: 0,
   };
 
-  const [kpis, evolution, parAgent, parZone, activity, agentsRes] =
+  const [kpis, evolution, parAgent, parZone, activity, agentsRes, patenteRoles] =
     await Promise.all([
       getKpis(tk, from, to, agentId).catch(() => fallbackKpis),
       getEvolution(tk, from, to, agentId).catch(() => []),
@@ -173,14 +179,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       getParZone(tk, from, to, agentId).catch(() => []),
       getActivity(tk).catch(() => ({ data: [], total: 0, page: 1, limit: 5 })),
       agentsService.list({ limit: 100 }, tk).catch(() => ({ data: [], total: 0, page: 1, limit: 100 })),
+      getPatenteRoles(tk).catch(() => []),
     ]);
 
-  const agents = agentsRes.data.map((a) => ({
-    id: a.id,
-    nom: a.nom,
-    prenom: a.prenom,
-    role: a.role,
-  }));
+  const agents = agentsRes.data
+    .filter((a) => a.role === "agent_collecteur")
+    .map((a) => ({
+      id: a.id,
+      nom: a.nom,
+      prenom: a.prenom,
+      role: a.role,
+    }));
 
   const totalZones = parZone.reduce((acc, z) => acc + z.total_encaisse, 0) || 1;
   const topAgents = [...parAgent].sort((a, b) => b.total_encaisse - a.total_encaisse).slice(0, 5);
@@ -197,8 +206,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     ? Math.round(evoData.reduce((a, b) => a + b, 0) / evoData.length)
     : 0;
 
-  const tauxPct = Math.round(kpis.tauxRecouvrement);
   const periodeLabel = PERIODE_LABELS[periode];
+
+  const patenteTotal = patenteRoles.length;
+  const patentePaye = patenteRoles.filter((r) => r.statut === "paye").length;
+  const patentePayeMontant = patenteRoles
+    .filter((r) => r.statut === "paye")
+    .reduce((acc, r) => acc + r.montantTotal, 0);
+  const patenteTauxPct = patenteTotal ? Math.round((patentePaye / patenteTotal) * 100) : 0;
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -326,27 +341,27 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   Taux de recouvrement patente
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Mois courant — rôles patente
+                  Exercice en cours — {patentePaye} / {patenteTotal} rôles payés
                 </p>
               </div>
-              <Badge variant="success" className="gap-1">
+              <Badge variant={patenteTauxPct >= 50 ? "success" : "warning"} className="gap-1">
                 <TrendingUp className="size-3" aria-hidden="true" />
-                {tauxPct} %
+                {patenteTauxPct} %
               </Badge>
             </CardHeader>
             <CardContent>
               <div className="mb-3 flex items-baseline gap-2">
                 <span className="text-3xl font-bold tracking-tight text-primary">
-                  {tauxPct} %
+                  {patenteTauxPct} %
                 </span>
                 <span className="text-[13px] text-muted-foreground">
-                  · {fcfa(kpis.recettesDuJour)} encaissé
+                  · {fcfa(patentePayeMontant)} encaissé
                 </span>
               </div>
               <div className="relative h-2.5 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary"
-                  style={{ width: `${Math.min(100, tauxPct)}%` }}
+                  style={{ width: `${Math.min(100, patenteTauxPct)}%` }}
                 />
               </div>
             </CardContent>

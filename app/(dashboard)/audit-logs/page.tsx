@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getAccessToken } from "@/lib/auth/tokens";
 import { cached } from "@/lib/cache/server";
 import { auditService } from "@/lib/services/audit";
 import { formatDateTimeFr } from "@/lib/utils";
@@ -23,8 +24,8 @@ import { formatDateTimeFr } from "@/lib/utils";
 const PAGE_SIZE = 50;
 
 const getAudit = cached(
-  (page: number, action?: string) =>
-    auditService.list({ page, limit: PAGE_SIZE, action }),
+  (token: string, page: number, action?: string) =>
+    auditService.list({ page, limit: PAGE_SIZE, action }, token),
   { key: ["audit", "list"], tags: ["audit_logs"], ttl: 30 },
 );
 
@@ -68,8 +69,9 @@ export default async function AuditLogsPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const action = sp.action?.trim() || undefined;
+  const token = await getAccessToken();
 
-  const { data, total } = await getAudit(page, action);
+  const { data, total } = await getAudit(token ?? "", page, action);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (

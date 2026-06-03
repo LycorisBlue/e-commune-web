@@ -13,19 +13,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getAccessToken } from "@/lib/auth/tokens";
 import { cached } from "@/lib/cache/server";
 import { FREQUENCE_LABELS } from "@/lib/models/type-taxe";
 import { typesTaxesService } from "@/lib/services/types-taxes";
 import { fcfa } from "@/lib/utils";
 
-const getTaxes = cached(() => typesTaxesService.list(true), {
-  key: ["types-taxes", "all"],
-  tags: ["types_taxes"],
-  ttl: 600,
-});
+const getTaxes = cached(
+  (token: string) => typesTaxesService.list(true, token),
+  { key: ["types-taxes", "all"], tags: ["types_taxes"], ttl: 600 },
+);
 
 export default async function TaxesPage() {
-  const taxes = await getTaxes();
+  const token = await getAccessToken();
+  const taxes = await getTaxes(token ?? "");
   const actifs = taxes.filter((t) => t.actif === 1).length;
 
   return (
