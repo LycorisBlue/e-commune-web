@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  // Génère .next/standalone — image Docker ~70% plus légère
+  output: "standalone",
 };
 
 module.exports = nextConfig;

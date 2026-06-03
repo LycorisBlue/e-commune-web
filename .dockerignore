@@ -1,0 +1,37 @@
+# Dépendances — reconstruites dans l'image
+node_modules
+.pnpm-store
+
+# Build précédent — recréé dans l'image
+.next
+
+# Variables d'environnement locales — injectées à l'exécution
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test
+
+# Artefacts de développement
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Documentation & divers
+docs/
+.claude/
+token*.txt
+*.postman_collection.json
+CLAUDE.md
+AGENTS.md
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+.DS_Store
