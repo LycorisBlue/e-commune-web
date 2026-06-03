@@ -8,7 +8,9 @@ import { z } from "zod";
 export interface GeoContribuable {
   id: string;
   nom: string;
+  iuc: string;
   activite: string;
+  zone: string;
   statut: "a_jour" | "en_retard";
   lat: number;
   lng: number;
@@ -112,7 +114,9 @@ export const contribuablesService = {
       return fc.features.map((f: any) => ({
         id: f.properties?.id ?? "tmp-" + Math.random(),
         nom: f.properties?.nom ?? "Inconnu",
+        iuc: f.properties?.iuc ?? "",
         activite: f.properties?.type_activite ?? "",
+        zone: f.properties?.zone ?? "",
         statut: f.properties?.statut_paiement === "vert" ? "a_jour" : "en_retard",
         lng: f.geometry?.coordinates?.[0] ?? 0,
         lat: f.geometry?.coordinates?.[1] ?? 0,
