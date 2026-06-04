@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Building2Icon } from "lucide-react";
 
 import { ROUTES } from "@/lib/routes";
 import type { UserRole } from "@/lib/models/user";
@@ -19,34 +20,39 @@ export function AppSidebar({ userRole }: { userRole?: UserRole }) {
   const sections = getFilteredNavSections(userRole);
 
   return (
-    <aside className="flex h-full w-[248px] shrink-0 flex-col border-r border-border bg-card">
+    <aside className="flex h-full w-64 shrink-0 flex-col bg-sidebar bg-[linear-gradient(178deg,var(--sidebar),var(--sidebar-end))] text-sidebar-foreground">
       <Link
         href={ROUTES.dashboard}
-        className="flex items-center gap-2 border-b border-border px-4 py-[18px]"
+        className="flex items-center gap-3 px-5 pb-4 pt-5"
       >
         <span
           aria-hidden="true"
-          className="flex size-7 items-center justify-center rounded-md bg-primary text-sm font-bold tracking-tight text-primary-foreground"
+          className="flex size-[34px] shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10"
         >
-          E
+          <Building2Icon className="size-[18px] text-sidebar-primary" />
         </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-sm font-bold tracking-tight text-foreground">
+        <span className="flex flex-col leading-tight whitespace-nowrap">
+          <span
+            className="text-[17px] font-semibold tracking-tight"
+            style={{ fontFamily: "var(--font-display), serif" }}
+          >
             E-Commune
           </span>
-          <span className="text-[10px] font-medium text-muted-foreground/80">
+          <span className="text-[11px] font-medium text-white/50">
             Mairie de Séguéla
           </span>
         </span>
       </Link>
+
+      <div className="mx-5 h-px bg-white/10" aria-hidden="true" />
 
       <nav
         aria-label="Navigation principale"
         className="flex-1 overflow-y-auto py-2"
       >
         {sections.map((section) => (
-          <div key={section.label} className="mb-1">
-            <div className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70">
+          <div key={section.label}>
+            <div className="px-5 pb-2 pt-4 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/40">
               {section.label}
             </div>
             <ul>
@@ -59,17 +65,23 @@ export function AppSidebar({ userRole }: { userRole?: UserRole }) {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "mx-2 flex items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors",
+                        "relative mx-3 my-px flex items-center gap-3 rounded-sm px-3 py-[9px] text-[13.5px] font-medium whitespace-nowrap transition-colors",
                         active
-                          ? "bg-primary/10 font-semibold text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          ? "bg-white/10 font-semibold text-white"
+                          : "text-white/70 hover:bg-white/[0.07] hover:text-white",
                       )}
                     >
+                      {active ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-3 bottom-2 top-2 w-[3px] rounded-r bg-sidebar-primary"
+                        />
+                      ) : null}
                       <Icon
                         aria-hidden="true"
                         className={cn(
-                          "size-4",
-                          active ? "text-primary" : "text-muted-foreground",
+                          "size-[17px]",
+                          active ? "text-sidebar-primary" : "text-white/80",
                         )}
                       />
                       <span>{item.label}</span>
@@ -82,15 +94,21 @@ export function AppSidebar({ userRole }: { userRole?: UserRole }) {
         ))}
       </nav>
 
-      <div className="m-3 rounded-md border border-primary/15 bg-primary/5 p-3 text-[11px] leading-snug text-muted-foreground">
-        <div className="mb-1 flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-success"
-          />
-          <span className="font-semibold text-foreground">API connectée</span>
+      <div className="p-4">
+        <div className="rounded-lg border border-white/[0.09] bg-white/[0.06] px-[13px] py-[11px]">
+          <div className="mb-0.5 flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-[7px] shrink-0 rounded-full bg-sidebar-primary ring-[3px] ring-sidebar-primary/20"
+            />
+            <span className="text-[12.5px] font-semibold whitespace-nowrap">
+              Serveur souverain
+            </span>
+          </div>
+          <div className="text-[11.5px] whitespace-nowrap text-white/50">
+            Sync auto · dernière 09:42
+          </div>
         </div>
-        Sync auto · dernière 09:42
       </div>
     </aside>
   );

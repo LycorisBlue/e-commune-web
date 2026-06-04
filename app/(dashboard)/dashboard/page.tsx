@@ -1,12 +1,4 @@
-import {
-  AlertTriangle,
-  ArrowUp,
-  ChevronRight,
-  Coins,
-  TrendingUp,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import { ArrowUp, ChevronRight, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -251,84 +243,73 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         agentNom={agentNom}
       />
 
-      {/* KPIs */}
-      <section
-        aria-label="Indicateurs clés"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {[
-          {
-            label: `Recettes — ${periodeLabel}`,
-            value: fcfa(kpis.recettesDuJour).replace(" FCFA", ""),
-            unit: "FCFA",
-            Icon: Coins,
-            delta: `${from === to ? from : `${from} → ${to}`}`,
-            deltaDir: "up" as const,
-            hint: "Encaissements validés",
-          },
-          {
-            label: "Contribuables recensés",
-            value: kpis.contribuablesRecenses.toLocaleString("fr-FR"),
-            Icon: UserCheck,
-            delta: "Total",
-            deltaDir: "up" as const,
-            hint: "Registre actif",
-          },
-          {
-            label: "Agents actifs",
-            value: String(kpis.nbAgents),
-            Icon: Users,
-            delta: "Équipe",
-            hint: "Agents collecteurs",
-          },
-          {
-            label: "En attente validation",
-            value: String(kpis.nbEnAttenteValidation),
-            Icon: AlertTriangle,
-            delta: "À traiter",
-            deltaDir: "down" as const,
-            hint: "Encaissements provisoires",
-          },
-        ].map((k) => {
-          const Icon = k.Icon;
-          const deltaTone =
-            k.deltaDir === "up"
-              ? "text-success"
-              : k.deltaDir === "down"
-                ? "text-destructive"
-                : "text-muted-foreground";
-          return (
-            <Card key={k.label} className="gap-3 py-5">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <span className="text-[13px] font-medium text-muted-foreground">
-                  {k.label}
-                </span>
-                <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Icon className="size-[15px]" aria-hidden="true" />
-                </span>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2.5">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-[28px] font-bold tracking-tight text-foreground">
-                    {k.value}
-                  </span>
-                  {k.unit ? (
-                    <span className="text-[13px] font-medium text-muted-foreground">
-                      {k.unit}
+      {/* KPIs — bandeau statistique (colonnes divisées, façon registre) */}
+      <section aria-label="Indicateurs clés">
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="grid grid-cols-2 gap-px bg-border xl:grid-cols-4">
+            {[
+              {
+                label: `Recettes — ${periodeLabel}`,
+                value: fcfa(kpis.recettesDuJour).replace(" FCFA", ""),
+                unit: "FCFA",
+                delta: `${from === to ? from : `${from} → ${to}`}`,
+                deltaDir: "up" as const,
+                hint: "Validés",
+              },
+              {
+                label: "Contribuables recensés",
+                value: kpis.contribuablesRecenses.toLocaleString("fr-FR"),
+                delta: "Total",
+                deltaDir: "up" as const,
+                hint: "Registre actif",
+              },
+              {
+                label: "Agents actifs",
+                value: String(kpis.nbAgents),
+                delta: "Équipe",
+                hint: "Collecteurs",
+              },
+              {
+                label: "En attente validation",
+                value: String(kpis.nbEnAttenteValidation),
+                delta: "À traiter",
+                deltaDir: "down" as const,
+                hint: "Provisoires",
+              },
+            ].map((k) => {
+              const deltaTone =
+                k.deltaDir === "up"
+                  ? "text-success"
+                  : k.deltaDir === "down"
+                    ? "text-destructive"
+                    : "text-muted-foreground";
+              return (
+                <div key={k.label} className="min-w-0 bg-card px-5 py-[18px]">
+                  <div className="truncate text-[12.5px] font-medium text-muted-foreground">
+                    {k.label}
+                  </div>
+                  <div className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
+                    <span className="text-[27px] font-bold tracking-tight tabular-nums text-foreground">
+                      {k.value}
                     </span>
-                  ) : null}
+                    {k.unit ? (
+                      <span className="text-[13px] font-medium text-muted-foreground">
+                        {k.unit}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-xs">
+                    <span className={`inline-flex items-center gap-1 font-semibold ${deltaTone}`}>
+                      {k.deltaDir === "up" ? <ArrowUp className="size-3" aria-hidden="true" /> : null}
+                      {k.delta}
+                    </span>
+                    <span className="text-muted-foreground/80">{k.hint}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-1 text-xs font-semibold ${deltaTone}`}>
-                    {k.deltaDir === "up" ? <ArrowUp className="size-3" aria-hidden="true" /> : null}
-                    {k.delta}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground/80">{k.hint}</span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+              );
+            })}
+          </div>
+        </Card>
       </section>
 
       {/* Évolution + Classement agents */}
@@ -351,7 +332,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             </CardHeader>
             <CardContent>
               <div className="mb-3 flex items-baseline gap-2">
-                <span className="text-3xl font-bold tracking-tight text-primary">
+                <span className="font-display text-[40px] font-semibold leading-none tracking-tight tabular-nums text-primary">
                   {patenteTauxPct} %
                 </span>
                 <span className="text-[13px] text-muted-foreground">

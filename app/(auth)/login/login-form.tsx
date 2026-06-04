@@ -62,7 +62,9 @@ export function LoginForm() {
             E
           </div>
           <div className="leading-tight">
-            <div className="text-base font-bold tracking-tight">E-Commune</div>
+            <div className="font-display text-[17px] font-semibold tracking-tight">
+              E-Commune
+            </div>
             <div className="text-xs opacity-75">Mairie de Séguéla</div>
           </div>
         </div>
@@ -86,7 +88,7 @@ export function LoginForm() {
               { v: "67 %", l: "Recouvrement" },
             ].map((s) => (
               <div key={s.l}>
-                <div className="text-[26px] font-bold tracking-tight">
+                <div className="font-display text-[28px] font-semibold tracking-tight tabular-nums">
                   {s.v}
                 </div>
                 <div className="mt-0.5 text-xs opacity-70">{s.l}</div>
