@@ -11,15 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cached } from "@/lib/cache/server";
 import { agentsService } from "@/lib/services/agents";
 import { fcfa } from "@/lib/utils";
-
-const getAgents = cached(() => agentsService.list({ page: 1, limit: 100 }), {
-  key: ["agents", "list"],
-  tags: ["agents_list"],
-  ttl: 60,
-});
 
 const ROLE_LABEL: Record<string, { label: string; classes: string }> = {
   maire: { label: "Maire", classes: "bg-muted text-foreground" },
@@ -38,7 +31,10 @@ function initialsOf(name: string): string {
 }
 
 export default async function AgentsPage() {
-  const { data: team, total } = await getAgents();
+  const { data: team, total } = await agentsService.list({
+    page: 1,
+    limit: 100,
+  });
 
   const stats = {
     total,

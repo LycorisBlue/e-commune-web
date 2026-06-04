@@ -12,16 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cached } from "@/lib/cache/server";
 import type { RolePatente } from "@/lib/models/role-patente";
 import { patenteService } from "@/lib/services/patente";
 import { fcfa, formatDateFr } from "@/lib/utils";
-
-const getRoles = cached(() => patenteService.getRolesList(), {
-  key: ["patente", "roles"],
-  tags: ["patente_roles"],
-  ttl: 120,
-});
 
 function StatusBadge({ status }: { status: RolePatente["statut"] }) {
   if (status === "paye")
@@ -47,7 +40,7 @@ function StatusBadge({ status }: { status: RolePatente["statut"] }) {
 }
 
 export default async function PatentePage() {
-  const roles = await getRoles();
+  const roles = await patenteService.getRolesList();
 
   const stats = {
     total: roles.length,

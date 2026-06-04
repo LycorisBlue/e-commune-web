@@ -13,15 +13,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { cached } from "@/lib/cache/server";
 import type { Alerte } from "@/lib/models/alerte";
 import { alertesService } from "@/lib/services/alertes";
-
-const getAlertes = cached(() => alertesService.getAlertes(), {
-  key: ["alertes", "list"],
-  tags: ["alertes"],
-  ttl: 30,
-});
 
 const TYPE_ICONS: Record<string, LucideIcon> = {
   validation_lente: AlertTriangle,
@@ -105,7 +98,7 @@ function AlertCard({ alert }: { alert: Alerte }) {
 }
 
 export default async function AlertesPage() {
-  const { nb_alertes, alertes, horodatage } = await getAlertes();
+  const { nb_alertes, alertes, horodatage } = await alertesService.getAlertes();
   const high = alertes.filter((a) => a.severite === "eleve");
   const medium = alertes.filter((a) => a.severite === "moyen");
   const ts = horodatage

@@ -19,24 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cached } from "@/lib/cache/server";
 import { contribuablesService } from "@/lib/services/contribuables";
 import { typesTaxesService } from "@/lib/services/types-taxes";
 import { formatDateFr } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-
-const getList = cached(
-  (search?: string, page?: number) =>
-    contribuablesService.list({ search, page, limit: PAGE_SIZE }),
-  { key: ["contribuables", "list"], tags: ["contribuables_list"], ttl: 60 },
-);
-
-const getTypesTaxes = cached(() => typesTaxesService.list(false), {
-  key: ["types-taxes", "actifs"],
-  tags: ["types_taxes"],
-  ttl: 600,
-});
 
 function initials(name: string): string {
   return name
@@ -57,8 +44,8 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
   const search = sp.q?.trim() || undefined;
 
   const [{ data: contribuables, total }, typesTaxes] = await Promise.all([
-    getList(search, page),
-    getTypesTaxes(),
+    contribuablesService.list({ search, page, limit: PAGE_SIZE }),
+    typesTaxesService.list(false),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

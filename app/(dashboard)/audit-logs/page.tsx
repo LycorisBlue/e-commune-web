@@ -16,17 +16,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cached } from "@/lib/cache/server";
 import { auditService } from "@/lib/services/audit";
 import { formatDateTimeFr } from "@/lib/utils";
 
 const PAGE_SIZE = 50;
-
-const getAudit = cached(
-  (page: number, action?: string) =>
-    auditService.list({ page, limit: PAGE_SIZE, action }),
-  { key: ["audit", "list"], tags: ["audit_logs"], ttl: 30 },
-);
 
 const ROLE_LABEL: Record<string, { label: string; tone: string }> = {
   maire: { label: "Maire", tone: "text-foreground" },
@@ -69,7 +62,11 @@ export default async function AuditLogsPage({ searchParams }: PageProps) {
   const page = Math.max(1, Number(sp.page) || 1);
   const action = sp.action?.trim() || undefined;
 
-  const { data, total } = await getAudit(page, action);
+  const { data, total } = await auditService.list({
+    page,
+    limit: PAGE_SIZE,
+    action,
+  });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (

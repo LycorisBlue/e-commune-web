@@ -8,14 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cached } from "@/lib/cache/server";
 import { contribuablesService } from "@/lib/services/contribuables";
-
-const getGeo = cached(() => contribuablesService.getContribuablesGeo(), {
-  key: ["contribuables", "geo"],
-  tags: ["contribuables_geo"],
-  ttl: 120,
-});
 
 interface Projection {
   minLng: number;
@@ -52,7 +45,7 @@ function Pin({ color, size = 18 }: { color: string; size?: number }) {
 }
 
 export default async function CartePage() {
-  const points = await getGeo();
+  const points = await contribuablesService.getContribuablesGeo();
   const aJour = points.filter((p) => p.statut === "a_jour").length;
   const enRetard = points.filter((p) => p.statut === "en_retard").length;
 

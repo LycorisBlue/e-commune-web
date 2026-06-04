@@ -11,23 +11,11 @@ import Link from "next/link";
 import { EncaissementsTable } from "@/components/encaissements/encaissements-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { cached } from "@/lib/cache/server";
 import { ROUTES } from "@/lib/routes";
 import { encaissementsService } from "@/lib/services/encaissements";
 import { fcfa } from "@/lib/utils";
 
 const PAGE_SIZE = 30;
-
-const getEnc = cached(
-  (date?: string, statut?: string, page?: number) =>
-    encaissementsService.getEncaissements({
-      date,
-      statut,
-      page,
-      limit: PAGE_SIZE,
-    }),
-  { key: ["encaissements", "list"], tags: ["encaissements_list"], ttl: 15 },
-);
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -53,7 +41,12 @@ export default async function EncaissementsPage({ searchParams }: PageProps) {
     valideRes,
     rejeteRes,
   ] = await Promise.all([
-    getEnc(date, tab, page),
+    encaissementsService.getEncaissements({
+      date,
+      statut: tab,
+      page,
+      limit: PAGE_SIZE,
+    }),
     encaissementsService.getEncaissements({
       date,
       statut: "provisoire",

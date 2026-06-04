@@ -20,42 +20,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { cached } from "@/lib/cache/server";
 import { getSession } from "@/lib/auth/session";
 import { ROUTES } from "@/lib/routes";
 import { auditService } from "@/lib/services/audit";
 import { dashboardService } from "@/lib/services/dashboard";
 import { fcfa, formatDateTimeFr } from "@/lib/utils";
-
-const getKpis = cached(() => dashboardService.getDashboardKpis(), {
-  key: ["dashboard", "kpis"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
-
-const getEvolution = cached((days: number) => dashboardService.getEvolution(days), {
-  key: ["dashboard", "evolution"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
-
-const getParAgent = cached(() => dashboardService.getParAgent(), {
-  key: ["dashboard", "par-agent"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
-
-const getParZone = cached(() => dashboardService.getParZone(), {
-  key: ["dashboard", "par-zone"],
-  tags: ["dashboard_kpis"],
-  ttl: 60,
-});
-
-const getActivity = cached(() => auditService.list({ page: 1, limit: 5 }), {
-  key: ["dashboard", "activity"],
-  tags: ["audit_logs", "dashboard_kpis"],
-  ttl: 30,
-});
 
 const AGENT_COLORS = [
   "var(--primary)",
@@ -148,11 +117,11 @@ export default async function DashboardPage() {
   }).format(new Date());
 
   const [kpis, evolution, parAgent, parZone, activity] = await Promise.all([
-    getKpis(),
-    getEvolution(14),
-    getParAgent(),
-    getParZone(),
-    getActivity(),
+    dashboardService.getDashboardKpis(),
+    dashboardService.getEvolution(14),
+    dashboardService.getParAgent(),
+    dashboardService.getParZone(),
+    auditService.list({ page: 1, limit: 5 }),
   ]);
 
   const totalZones = parZone.reduce((acc, z) => acc + z.total_encaisse, 0) || 1;
