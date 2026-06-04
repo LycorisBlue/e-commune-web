@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  Calendar,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -29,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { type Periode } from "@/lib/date-range";
 import {
   PROVIDER_LABELS,
   type Encaissement,
@@ -47,9 +47,15 @@ interface Props {
   total: number;
   page: number;
   pageSize: number;
-  date: string;
+  from: string;
+  to: string;
+  periode: Periode;
   activeTab: string;
   tabs: Tab[];
+  contribuableId?: string;
+  contribuableNom?: string;
+  agentId?: string;
+  agentNom?: string;
 }
 
 function initialsOf(name: string): string {
@@ -89,9 +95,15 @@ export function EncaissementsTable({
   total,
   page,
   pageSize,
-  date,
+  from,
+  to,
+  periode,
   activeTab,
   tabs,
+  contribuableId,
+  contribuableNom,
+  agentId,
+  agentNom,
 }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -117,6 +129,31 @@ export function EncaissementsTable({
       else next.add(id);
       return next;
     });
+  };
+
+  const buildParams = (overrides: Record<string, string> = {}) => {
+    const base: Record<string, string> = {
+      periode,
+      ...(activeTab !== "all" ? { tab: activeTab } : {}),
+      ...(periode === "personnalise" ? { from, to } : {}),
+      ...(contribuableId ? { contribuable_id: contribuableId } : {}),
+      ...(contribuableNom ? { contribuable_nom: contribuableNom } : {}),
+      ...(agentId ? { agent_id: agentId } : {}),
+      ...(agentNom ? { agent_nom: agentNom } : {}),
+    };
+    return new URLSearchParams(
+      Object.fromEntries(
+        Object.entries({ ...base, ...overrides }).filter(([, v]) => v !== ""),
+      ),
+    );
+  };
+
+  const navigate = (overrides: Record<string, string>) => {
+    startTransition(() => router.push(`?${buildParams(overrides).toString()}`));
+  };
+
+  const switchTab = (tabId: string) => {
+    navigate({ tab: tabId === "all" ? "" : tabId, page: "1" });
   };
 
   const callAction = async (
@@ -180,7 +217,9 @@ export function EncaissementsTable({
       ).length;
       const ko = ids.length - ok;
       if (ok > 0)
-        notify.success(`${ok} encaissement${ok > 1 ? "s" : ""} validé${ok > 1 ? "s" : ""}`);
+        notify.success(
+          `${ok} encaissement${ok > 1 ? "s" : ""} validé${ok > 1 ? "s" : ""}`,
+        );
       if (ko > 0) notify.error("Erreurs", `${ko} échec(s)`);
     } finally {
       setSelected(new Set());
@@ -188,17 +227,11 @@ export function EncaissementsTable({
     }
   };
 
-  const switchTab = (tabId: string) => {
-    const params = new URLSearchParams();
-    if (tabId !== "all") params.set("tab", tabId);
-    params.set("date", date);
-    startTransition(() => router.push(`?${params.toString()}`));
-  };
-
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <Card className="gap-0 py-0">
+      {/* ── Onglets statut + sélection groupée ───────────────────── */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <div className="flex gap-1 rounded-sm bg-muted p-0.5">
           {tabs.map((t) => {
@@ -229,11 +262,6 @@ export function EncaissementsTable({
             );
           })}
         </div>
-
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <Calendar aria-hidden="true" className="size-3" />
-          {date}
-        </Button>
 
         {selected.size > 0 ? (
           <div className="ml-auto flex items-center gap-2 rounded-sm border border-primary/20 bg-primary/5 px-2.5 py-1.5 text-xs">
@@ -275,6 +303,7 @@ export function EncaissementsTable({
         ) : null}
       </div>
 
+      {/* ── Table ─────────────────────────────────────────────────── */}
       <Table>
         <TableHeader>
           <TableRow>
@@ -308,7 +337,7 @@ export function EncaissementsTable({
                 colSpan={10}
                 className="py-12 text-center text-sm text-muted-foreground"
               >
-                Aucun encaissement pour cette journée.
+                Aucun encaissement pour cette période.
               </TableCell>
             </TableRow>
           ) : (
@@ -424,6 +453,7 @@ export function EncaissementsTable({
         </TableBody>
       </Table>
 
+      {/* ── Pagination ────────────────────────────────────────────── */}
       <div className="flex items-center justify-between border-t border-border px-4 py-3">
         <span className="text-xs text-muted-foreground">
           {total} résultat{total > 1 ? "s" : ""} · page {page} / {totalPages}
@@ -433,13 +463,9 @@ export function EncaissementsTable({
             variant="outline"
             size="icon-sm"
             disabled={page <= 1}
-            onClick={() => {
-              const params = new URLSearchParams();
-              params.set("date", date);
-              if (activeTab !== "all") params.set("tab", activeTab);
-              params.set("page", String(Math.max(1, page - 1)));
-              router.push(`?${params.toString()}`);
-            }}
+            onClick={() =>
+              navigate({ page: String(Math.max(1, page - 1)) })
+            }
           >
             <ChevronLeft className="size-3.5" aria-hidden="true" />
           </Button>
@@ -447,13 +473,9 @@ export function EncaissementsTable({
             variant="outline"
             size="icon-sm"
             disabled={page >= totalPages}
-            onClick={() => {
-              const params = new URLSearchParams();
-              params.set("date", date);
-              if (activeTab !== "all") params.set("tab", activeTab);
-              params.set("page", String(Math.min(totalPages, page + 1)));
-              router.push(`?${params.toString()}`);
-            }}
+            onClick={() =>
+              navigate({ page: String(Math.min(totalPages, page + 1)) })
+            }
           >
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Button>

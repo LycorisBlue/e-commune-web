@@ -12,11 +12,21 @@ import {
 } from "@/lib/models/kpi-dashboard";
 import { z } from "zod";
 
-export const dashboardService = {
-  async getDashboardKpis(): Promise<KpiDashboard> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.kpis);
+function dateQuery(from?: string, to?: string, agentId?: string): Record<string, string> {
+  const q: Record<string, string> = {};
+  if (from)    q.from = from;
+  if (to)      q.to = to;
+  if (agentId) q.agent_id = agentId;
+  return q;
+}
 
+export const dashboardService = {
+  async getDashboardKpis(token?: string, from?: string, to?: string, agentId?: string): Promise<KpiDashboard> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.kpis, {
+      query: dateQuery(from, to, agentId),
+      token,
+    });
     return KpiDashboardSchema.parse({
       recettesDuJour: Number(raw.recettes_jour) || 0,
       tauxRecouvrement: (Number(raw.taux_recouvrement) || 0) * 100,
@@ -27,41 +37,42 @@ export const dashboardService = {
     });
   },
 
-  async getEvolution(days = 30): Promise<EvolutionPoint[]> {
+  async getEvolution(token?: string, from?: string, to?: string, agentId?: string): Promise<EvolutionPoint[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.evolution, {
-      query: { days: String(days) },
+      query: dateQuery(from, to, agentId),
+      token,
     });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return z.array(EvolutionPointSchema).parse(rows);
   },
 
-  async getParAgent(from?: string, to?: string): Promise<BreakdownItem[]> {
-    const query: Record<string, string> = {};
-    if (from) query.from = from;
-    if (to) query.to = to;
+  async getParAgent(token?: string, from?: string, to?: string, agentId?: string): Promise<BreakdownItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parAgent, { query });
+    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parAgent, {
+      query: dateQuery(from, to, agentId),
+      token,
+    });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return z.array(BreakdownItemSchema).parse(rows);
   },
 
-  async getParZone(from?: string, to?: string): Promise<BreakdownItem[]> {
-    const query: Record<string, string> = {};
-    if (from) query.from = from;
-    if (to) query.to = to;
+  async getParZone(token?: string, from?: string, to?: string, agentId?: string): Promise<BreakdownItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parZone, { query });
+    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parZone, {
+      query: dateQuery(from, to, agentId),
+      token,
+    });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return z.array(BreakdownItemSchema).parse(rows);
   },
 
-  async getParTypeTaxe(from?: string, to?: string): Promise<BreakdownItem[]> {
-    const query: Record<string, string> = {};
-    if (from) query.from = from;
-    if (to) query.to = to;
+  async getParTypeTaxe(token?: string, from?: string, to?: string, agentId?: string): Promise<BreakdownItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parTypeTaxe, { query });
+    const raw: any = await apiServer.get(DASHBOARD_ENDPOINTS.parTypeTaxe, {
+      query: dateQuery(from, to, agentId),
+      token,
+    });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return z.array(BreakdownItemSchema).parse(rows);
   },

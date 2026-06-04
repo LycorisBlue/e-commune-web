@@ -18,6 +18,7 @@ export async function createContribuableAction(
   const iuc           = (formData.get("iuc") as string ?? "").trim() || undefined;
   const nom           = (formData.get("nom") as string ?? "").trim();
   const nif_cni       = (formData.get("nif_cni") as string ?? "").trim() || undefined;
+  const telephone     = (formData.get("telephone") as string ?? "").trim() || undefined;
   const type_activite = (formData.get("type_activite") as string ?? "").trim();
   const zone          = (formData.get("zone") as string ?? "").trim() || undefined;
   const type_taxe_ids = formData.getAll("type_taxe_ids") as string[];
@@ -27,7 +28,7 @@ export async function createContribuableAction(
   }
 
   try {
-    const created = await contribuablesService.create({ iuc, nom, nif_cni, type_activite, zone, type_taxe_ids });
+    const created = await contribuablesService.create({ iuc, nom, nif_cni, telephone, type_activite, zone, type_taxe_ids });
     revalidatePath(ROUTES.contribuables);
     revalidatePath(ROUTES.dashboard);
     return { success: true, message: `Contribuable "${nom}" créé avec succès.`, contribuable: created };

@@ -22,9 +22,9 @@ function mapRow(t: any): TypeTaxe {
 }
 
 export const typesTaxesService = {
-  async list(includeInactif = false): Promise<TypeTaxe[]> {
+  async list(includeInactif = false, token?: string): Promise<TypeTaxe[]> {
     const query = includeInactif ? { includeInactif: "true" } : {};
-    const res = await apiServer.get<unknown>(TYPES_TAXES_ENDPOINTS.list, { query });
+    const res = await apiServer.get<unknown>(TYPES_TAXES_ENDPOINTS.list, { query, token });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const raw = res as any;
     const data = Array.isArray(raw) ? raw : (raw.data ?? []);

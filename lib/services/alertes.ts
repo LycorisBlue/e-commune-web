@@ -5,8 +5,8 @@ import { ALERTES_ENDPOINTS } from "@/lib/api/endpoints";
 import { AlertesResponseSchema, type AlertesResponse } from "@/lib/models/alerte";
 
 export const alertesService = {
-  async getAlertes(): Promise<AlertesResponse> {
-    const raw = await apiServer.get<unknown>(ALERTES_ENDPOINTS.list);
+  async getAlertes(token?: string): Promise<AlertesResponse> {
+    const raw = await apiServer.get<unknown>(ALERTES_ENDPOINTS.list, { token });
     return AlertesResponseSchema.parse(raw);
   },
 };

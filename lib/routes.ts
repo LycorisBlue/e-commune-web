@@ -14,6 +14,7 @@ export const ROUTES = {
   carte: "/carte",
   exportSigcot: "/export-sigcot",
   contribuables: "/contribuables",
+  contribuable: (id: string) => `/contribuables/${id}`,
   taxes: "/taxes",
   agents: "/agents",
   alertes: "/alertes",
@@ -21,7 +22,7 @@ export const ROUTES = {
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
-export type RoutePath = (typeof ROUTES)[RouteKey];
+export type RoutePath = string;
 
 /** Page d'accueil selon le rôle après connexion. */
 export function getHomeRoute(role: string | undefined): string {

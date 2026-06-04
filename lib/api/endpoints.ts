@@ -26,6 +26,8 @@ export const AUTH_ENDPOINTS = {
   refresh: "/auth/refresh",
   logout: "/auth/logout",
   me: "/auth/me",
+  updateMe: "/auth/me",
+  changePassword: "/auth/me/change-password",
 } as const;
 
 /** Endpoints qui ne doivent PAS recevoir l'header Authorization. */
@@ -60,6 +62,8 @@ export const CONTRIBUABLE_ENDPOINTS = {
   list: "/contribuables",
   search: "/contribuables/search",
   map: "/contribuables/map",
+  metaZones: "/contribuables/meta/zones",
+  metaActivites: "/contribuables/meta/activites",
   getById: (id: string) => `/contribuables/${id}`,
   create: "/contribuables",
   update: (id: string) => `/contribuables/${id}`,

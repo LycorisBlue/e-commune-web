@@ -37,6 +37,12 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Désactive l'envoi du `Authorization` header. Défaut : `false`. */
   skipAuth?: boolean;
+  /**
+   * Token JWT à injecter directement.
+   * À utiliser quand on est dans un scope `unstable_cache` où `cookies()` est interdit.
+   * Si absent, le token est lu depuis le cookie HttpOnly via `getAccessToken()`.
+   */
+  token?: string;
   /** Override du `cache` de fetch. Défaut : `"no-store"`. */
   cache?: RequestCache;
   /** Tags de cache Next (compat avec `revalidateTag`). */
@@ -59,7 +65,7 @@ async function request<T>(
   const isPublic =
     options.skipAuth === true || AUTH_PUBLIC_PATHS.has(path);
   if (!isPublic) {
-    const token = await getAccessToken();
+    const token = options.token ?? await getAccessToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 

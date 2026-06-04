@@ -10,6 +10,7 @@ function mapAgent(raw: Record<string, unknown>): Agent {
     ...raw,
     actif: raw.actif !== undefined ? (raw.actif === 1 || raw.actif === true) : true,
     zones: Array.isArray(raw.zones) ? raw.zones : [],
+    telephone: raw.telephone ?? null,
   });
 }
 
@@ -19,7 +20,7 @@ export const agentsService = {
     actif?: boolean;
     page?: number;
     limit?: number;
-  }): Promise<{ data: Agent[]; total: number; page: number; limit: number }> {
+  }, token?: string): Promise<{ data: Agent[]; total: number; page: number; limit: number }> {
     const query: Record<string, string> = {};
     if (params?.zone) query.zone = params.zone;
     if (params?.actif !== undefined) query.actif = String(params.actif);
@@ -27,7 +28,7 @@ export const agentsService = {
     if (params?.limit) query.limit = String(params.limit);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const raw: any = await apiServer.get(AGENTS_ENDPOINTS.list, { query });
+    const raw: any = await apiServer.get(AGENTS_ENDPOINTS.list, { query, token });
     const rows = Array.isArray(raw.data) ? raw.data : [];
     return {
       data: z.array(AgentSchema).parse(rows.map((r: Record<string, unknown>) => mapAgent(r))),
@@ -47,6 +48,7 @@ export const agentsService = {
     email: string;
     nom: string;
     prenom?: string;
+    telephone?: string;
     password: string;
     role?: string;
     zones?: string[];

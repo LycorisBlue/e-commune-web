@@ -97,7 +97,7 @@ export function AgentFormDialog({ agent }: Props) {
             </div>
             <div>
               <Label htmlFor="ag-prenom" className="mb-2 text-xs">
-                Prénom
+                Prénom(s)
               </Label>
               <Input
                 id="ag-prenom"
@@ -115,6 +115,18 @@ export function AgentFormDialog({ agent }: Props) {
                 type="email"
                 required
                 defaultValue={agent?.email ?? ""}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="ag-tel" className="mb-2 text-xs">
+                Numéro de téléphone
+              </Label>
+              <Input
+                id="ag-tel"
+                name="telephone"
+                type="tel"
+                placeholder="+225 07 00 00 00 00"
+                defaultValue={agent?.telephone ?? ""}
               />
             </div>
             <div className="sm:col-span-2">

@@ -1,15 +1,18 @@
 import {
   ChevronLeft,
   ChevronRight,
-  Download,
+  Eye,
   MapPin,
-  MoreVertical,
 } from "lucide-react";
+
+import Link from "next/link";
 
 import { ContribuableCreateDialog } from "@/components/contribuables/contribuable-create-dialog";
 import { ContribuableQrDialog } from "@/components/contribuables/contribuable-qr-dialog";
 import { ContribuablesFilters } from "@/components/contribuables/contribuables-filters";
 import { Button } from "@/components/ui/button";
+import { CsvExportButton } from "@/components/ui/csv-export-button";
+import { ROUTES } from "@/lib/routes";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -19,11 +22,33 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { getAccessToken } from "@/lib/auth/tokens";
+import { cached } from "@/lib/cache/server";
 import { contribuablesService } from "@/lib/services/contribuables";
 import { typesTaxesService } from "@/lib/services/types-taxes";
 import { formatDateFr } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
+
+const getList = cached(
+  (token: string, search?: string, zone?: string, typeActivite?: string, page?: number) =>
+    contribuablesService.list({ search, zone, typeActivite, page, limit: PAGE_SIZE }, token),
+  { key: ["contribuables", "list"], tags: ["contribuables_list"], ttl: 60 },
+);
+
+const getMeta = cached(
+  (token: string) =>
+    Promise.all([
+      contribuablesService.getZones(token),
+      contribuablesService.getActivites(token),
+    ]),
+  { key: ["contribuables", "meta"], tags: ["contribuables_list"], ttl: 300 },
+);
+
+const getTypesTaxes = cached(
+  (token: string) => typesTaxesService.list(false, token),
+  { key: ["types-taxes", "actifs"], tags: ["types_taxes"], ttl: 600 },
+);
 
 function initials(name: string): string {
   return name
@@ -35,17 +60,21 @@ function initials(name: string): string {
 }
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; zone?: string; activite?: string; page?: string }>;
 }
 
 export default async function ContribuablesPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const search = sp.q?.trim() || undefined;
+  const zone = sp.zone?.trim() || undefined;
+  const activite = sp.activite?.trim() || undefined;
+  const token = await getAccessToken();
 
-  const [{ data: contribuables, total }, typesTaxes] = await Promise.all([
-    contribuablesService.list({ search, page, limit: PAGE_SIZE }),
-    typesTaxesService.list(false),
+  const [{ data: contribuables, total }, typesTaxes, [zones, activites]] = await Promise.all([
+    getList(token ?? "", search, zone, activite, page),
+    getTypesTaxes(token ?? ""),
+    getMeta(token ?? ""),
   ]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -65,13 +94,25 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <Download aria-hidden="true" className="size-3.5" />
-            Exporter
-          </Button>
+          <CsvExportButton
+            apiPath="contribuables"
+            filename={`contribuables-${new Date().toISOString().slice(0, 10)}.csv`}
+            query={search ? { search } : {}}
+          />
           <ContribuableCreateDialog typesTaxes={typesTaxes} />
         </div>
       </header>
+
+      {/* Filtres — en haut de page, s'appliquent aux stats et au tableau */}
+      <ContribuablesFilters
+        initialSearch={search ?? ""}
+        initialZone={zone ?? ""}
+        initialActivite={activite ?? ""}
+        zones={zones}
+        activites={activites}
+        totalShown={contribuables.length}
+        total={total}
+      />
 
       <section
         aria-label="Statistiques"
@@ -97,11 +138,6 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
       </section>
 
       <Card className="gap-0 py-0">
-        <ContribuablesFilters
-          initialSearch={search ?? ""}
-          totalShown={contribuables.length}
-          total={total}
-        />
 
         <Table>
           <TableHeader>
@@ -181,11 +217,15 @@ export default async function ContribuablesPage({ searchParams }: PageProps) {
                           created_at: c.created_at ?? null,
                         }}
                       />
-                      <Button variant="ghost" size="icon-sm" aria-label="Plus">
-                        <MoreVertical
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Voir les encaissements"
+                      >
+                        <Link href={ROUTES.contribuable(c.id)}>
+                          <Eye className="size-3.5" aria-hidden="true" />
+                        </Link>
                       </Button>
                     </div>
                   </TableCell>

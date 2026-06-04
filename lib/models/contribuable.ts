@@ -6,6 +6,7 @@ export const ContribuableSchema = z.object({
   iuc: z.string(),
   nom: z.string(),
   nif_cni: z.string().nullable().optional(),
+  telephone: z.string().nullable().optional(),
   type_activite: z.string(),
   zone: z.string().nullable().optional(),
   photo_url: z.string().nullable().optional(),
