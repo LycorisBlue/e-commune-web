@@ -11,7 +11,7 @@
  *      appels DIRECTS à l'API (déconseillé : passer par /api/proxy)
  */
 
-const rawBaseUrl = process.env.API_BASE_URL ?? "http://localhost:3005/v1";
+const rawBaseUrl = process.env.API_BASE_URL ?? "http://localhost:4000/v1";
 export const API_BASE_URL = rawBaseUrl.endsWith("/v1") || rawBaseUrl.endsWith("/v1/")
   ? rawBaseUrl
   : `${rawBaseUrl}/v1`;
@@ -72,6 +72,7 @@ export const CONTRIBUABLE_ENDPOINTS = {
   mePaiements: "/contribuables/me/paiements",
   qr: (id: string) => `/contribuables/${id}/qr`,
   scan: "/contribuables/scan",
+  registre: (id: string) => `/contribuables/${id}/registre`,
 } as const;
 
 export const TYPES_TAXES_ENDPOINTS = {
@@ -113,4 +114,27 @@ export const AUDIT_ENDPOINTS = {
 
 export const ALERTES_ENDPOINTS = {
   list: "/alertes",
+} as const;
+
+export const PILOTAGE_ENDPOINTS = {
+  synthese: "/pilotage/synthese",
+  potentiel: "/pilotage/potentiel",
+  projection: "/pilotage/projection",
+  ecartsZone: "/pilotage/ecarts-zone",
+  scoreAgents: "/pilotage/score-agents",
+  scoreAgentMe: "/pilotage/score-agents/me",
+  relance: "/pilotage/relance",
+  tournee: "/pilotage/relance/tournee",
+  markRelance: (id: string) => `/pilotage/relance/${id}`,
+  calendrier: "/pilotage/calendrier",
+  anomalies: "/pilotage/anomalies",
+  simulateur: "/pilotage/simulateur",
+  rapport: "/pilotage/rapport-mensuel",
+} as const;
+
+export const OBJECTIFS_ENDPOINTS = {
+  list: "/objectifs",
+  create: "/objectifs",
+  update: (id: string) => `/objectifs/${id}`,
+  remove: (id: string) => `/objectifs/${id}`,
 } as const;

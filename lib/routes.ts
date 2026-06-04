@@ -19,6 +19,17 @@ export const ROUTES = {
   agents: "/agents",
   alertes: "/alertes",
   auditLogs: "/audit-logs",
+  pilotage: {
+    synthese: "/pilotage",
+    ecartsZone: "/pilotage/ecarts-zone",
+    scoresAgents: "/pilotage/scores-agents",
+    relance: "/pilotage/relance",
+    calendrier: "/pilotage/calendrier",
+    simulateur: "/pilotage/simulateur",
+    anomalies: "/pilotage/anomalies",
+    rapports: "/pilotage/rapports",
+    objectifs: "/pilotage/objectifs",
+  },
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

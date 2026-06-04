@@ -25,6 +25,7 @@ import {
 import { getAccessToken } from "@/lib/auth/tokens";
 import { contribuablesService } from "@/lib/services/contribuables";
 import { encaissementsService } from "@/lib/services/encaissements";
+import { pilotageService } from "@/lib/services/pilotage";
 import { PROVIDER_LABELS } from "@/lib/models/encaissement";
 import { ROUTES } from "@/lib/routes";
 import { fcfa, formatDateTimeFr, formatDateFr } from "@/lib/utils";
@@ -71,6 +72,8 @@ export default async function ContribuableDetailPage({ params }: PageProps) {
     { contribuableId: id, limit: 100 },
     token ?? "",
   );
+
+  const registre = await pilotageService.registre(id, token ?? "").catch(() => null);
 
   const totalEncaisse = encaissements
     .filter((e) => e.statut === "valide")
@@ -284,6 +287,78 @@ export default async function ContribuableDetailPage({ params }: PageProps) {
           ) : null}
         </div>
       </div>
+
+      {/* ── Registre fiscal ── */}
+      {registre ? (
+        <section aria-labelledby="reg-title">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="reg-title" className="text-sm font-semibold text-foreground">
+              Registre fiscal
+              <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+                Exercice {registre.periode.annee}
+              </span>
+            </h2>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+            <Card className="gap-3 py-4">
+              <CardContent className="flex flex-col gap-3">
+                <div>
+                  <div className="text-[11px] text-muted-foreground">Potentiel annuel</div>
+                  <div className="text-lg font-bold text-foreground">{fcfa(registre.potentiel_annuel)}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-muted-foreground">Réalisé (exercice)</div>
+                  <div className="text-lg font-bold text-foreground">{fcfa(registre.realise_exercice)}</div>
+                </div>
+                <div className="rounded-md border border-destructive/15 bg-destructive/5 p-2.5">
+                  <div className="text-[11px] text-destructive/80">Dette estimée</div>
+                  <div className="text-lg font-bold text-destructive">{fcfa(registre.dette_estimee)}</div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="gap-0 py-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Taxe</TableHead>
+                    <TableHead>Fréquence</TableHead>
+                    <TableHead>Potentiel</TableHead>
+                    <TableHead>Encaissé</TableHead>
+                    <TableHead>Statut</TableHead>
+                    <TableHead>Prochaine échéance</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {registre.taxes_dues.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                        Aucune taxe assignée.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    registre.taxes_dues.map((t) => (
+                      <TableRow key={t.type_taxe_id}>
+                        <TableCell className="text-[13px] font-medium text-foreground">{t.libelle}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{t.frequence}</TableCell>
+                        <TableCell className="font-mono text-sm tabular-nums">{fcfa(t.potentiel)}</TableCell>
+                        <TableCell className="font-mono text-sm tabular-nums">{fcfa(t.encaisse)}</TableCell>
+                        <TableCell>
+                          <Badge variant={t.statut === "a_jour" ? "success" : t.statut === "partiel" ? "warning" : "destructive"}>
+                            {t.statut === "a_jour" ? "À jour" : t.statut === "partiel" ? "Partiel" : "En retard"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {t.prochaine_echeance ? formatDateFr(t.prochaine_echeance) : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
+          </div>
+        </section>
+      ) : null}
 
       {/* ── Historique des encaissements ── */}
       <section aria-labelledby="enc-title">
