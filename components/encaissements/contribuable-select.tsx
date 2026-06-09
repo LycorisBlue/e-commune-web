@@ -101,9 +101,9 @@ export function ContribuableSelect({
   /* Cas : un contribuable est déjà sélectionné → afficher badge */
   if (selectedId && selectedNom) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+      <span className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
         <User className="size-3 shrink-0" aria-hidden="true" />
-        {selectedNom}
+        <span className="truncate">{selectedNom}</span>
         <button
           type="button"
           onClick={onClear}
@@ -117,7 +117,7 @@ export function ContribuableSelect({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative max-w-full">
       <div className="flex h-7 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 text-[13px] text-muted-foreground focus-within:border-ring/50 focus-within:text-foreground">
         <Search className="size-3 shrink-0" aria-hidden="true" />
         <input
@@ -133,8 +133,7 @@ export function ContribuableSelect({
           placeholder="Filtrer par contribuable…"
           aria-label="Rechercher un contribuable"
           aria-autocomplete="list"
-          aria-expanded={open && results.length > 0}
-          className="w-36 min-w-0 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+          className="w-36 min-w-0 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground sm:w-40"
         />
         {query ? (
           <button
@@ -149,7 +148,7 @@ export function ContribuableSelect({
       </div>
 
       {open && (loading || results.length > 0 || query.trim()) && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border border-border bg-card shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+        <div className="absolute left-0 top-full z-50 mt-1 w-[min(18rem,calc(100vw-2rem))] rounded-md border border-border bg-card shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
           {loading ? (
             <p className="px-3 py-2 text-xs text-muted-foreground">
               Recherche…

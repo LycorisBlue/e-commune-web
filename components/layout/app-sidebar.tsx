@@ -10,19 +10,31 @@ import { cn } from "@/lib/utils";
 
 import { getFilteredNavSections } from "./nav-config";
 
+interface AppSidebarProps {
+  className?: string;
+  onNavigate?: () => void;
+  userRole?: UserRole;
+}
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppSidebar({ userRole }: { userRole?: UserRole }) {
+export function AppSidebar({ className, onNavigate, userRole }: AppSidebarProps) {
   const pathname = usePathname();
   const sections = getFilteredNavSections(userRole);
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col bg-sidebar bg-[linear-gradient(178deg,var(--sidebar),var(--sidebar-end))] text-sidebar-foreground">
+    <aside
+      className={cn(
+        "flex h-full w-64 shrink-0 flex-col bg-sidebar bg-[linear-gradient(178deg,var(--sidebar),var(--sidebar-end))] text-sidebar-foreground",
+        className,
+      )}
+    >
       <Link
         href={ROUTES.dashboard}
+        onClick={onNavigate}
         className="flex items-center gap-3 px-5 pb-4 pt-5"
       >
         <span
@@ -63,6 +75,7 @@ export function AppSidebar({ userRole }: { userRole?: UserRole }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "relative mx-3 my-px flex items-center gap-3 rounded-sm px-3 py-[9px] text-[13.5px] font-medium whitespace-nowrap transition-colors",

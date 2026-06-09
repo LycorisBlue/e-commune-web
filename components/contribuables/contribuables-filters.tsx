@@ -18,7 +18,7 @@ interface Props {
 }
 
 const SELECT_CLS =
-  "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+  "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:w-auto";
 
 export function ContribuablesFilters({
   initialSearch,
@@ -54,10 +54,10 @@ export function ContribuablesFilters({
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3"
+      className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-3 sm:px-4"
     >
       {/* Recherche texte */}
-      <div className="relative min-w-[200px] flex-1 max-w-[280px]">
+      <div className="relative min-w-0 flex-1 basis-full sm:basis-[220px] lg:max-w-[280px]">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-2.5 top-1/2 size-[14px] -translate-y-1/2 text-muted-foreground"
@@ -72,7 +72,7 @@ export function ContribuablesFilters({
       </div>
 
       {/* Filtre zone */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 flex-1 basis-full items-center gap-1.5 sm:basis-auto">
         <Filter aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
         <select
           name="zone"
@@ -122,7 +122,7 @@ export function ContribuablesFilters({
         </Button>
       ) : null}
 
-      <span className="ml-auto text-xs text-muted-foreground">
+      <span className="w-full text-xs text-muted-foreground sm:ml-auto sm:w-auto">
         <strong className="text-foreground">{totalShown}</strong> sur {total}{" "}
         résultats
       </span>

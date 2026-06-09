@@ -40,7 +40,7 @@ export function UserMenu({ user, accountHref = ROUTES.account }: UserMenuProps) 
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-10 gap-2 px-2"
+          className="h-10 gap-1 px-1.5 sm:gap-2 sm:px-2"
           aria-label="Menu utilisateur"
         >
           <Avatar className="size-8">

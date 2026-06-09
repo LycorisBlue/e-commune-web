@@ -19,7 +19,7 @@ interface Props {
 }
 
 const SELECT_CLS =
-  "h-7 rounded-sm border border-border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:border-ring/50 focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-7 max-w-full rounded-sm border border-border bg-background px-2 text-[13px] text-foreground outline-none focus-visible:border-ring/50 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function AgentSelect({
   agents,
@@ -31,9 +31,9 @@ export function AgentSelect({
 }: Props) {
   if (selectedId && selectedNom) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-sm border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+      <span className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
         <User className="size-3 shrink-0" aria-hidden="true" />
-        {selectedNom}
+        <span className="truncate">{selectedNom}</span>
         <button
           type="button"
           onClick={onClear}
@@ -56,7 +56,7 @@ export function AgentSelect({
         }
       }}
       aria-label="Filtrer par agent"
-      className={SELECT_CLS}
+      className={`${SELECT_CLS} w-full sm:w-auto`}
     >
       <option value="">{placeholder}</option>
       {agents.map((a) => (

@@ -65,9 +65,9 @@ export function CarteClient({ points }: Props) {
   ];
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row">
       {/* ── Sidebar ───────────────────────────────────────────────── */}
-      <aside className="flex w-[280px] shrink-0 flex-col overflow-y-auto border-r border-border bg-card">
+      <aside className="flex max-h-[44dvh] shrink-0 flex-col overflow-y-auto border-b border-border bg-card lg:max-h-none lg:w-[280px] lg:border-b-0 lg:border-r">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-base font-semibold text-foreground">Cartographie</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -77,7 +77,7 @@ export function CarteClient({ points }: Props) {
           </p>
         </div>
 
-        <div className="flex flex-1 flex-col gap-5 px-5 py-4">
+        <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 lg:flex lg:flex-1 lg:flex-col lg:gap-5 lg:px-5">
           {/* Recherche */}
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-foreground">Recherche</span>
@@ -154,7 +154,7 @@ export function CarteClient({ points }: Props) {
         </div>
 
         {/* Actions bas de sidebar */}
-        <div className="flex flex-col gap-2 border-t border-border px-5 py-4">
+        <div className="flex flex-col gap-2 border-t border-border px-4 py-4 sm:flex-row lg:flex-col lg:px-5">
           <Button
             variant="outline"
             size="sm"
@@ -180,7 +180,7 @@ export function CarteClient({ points }: Props) {
       </aside>
 
       {/* ── Zone carte ────────────────────────────────────────────── */}
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative min-h-[360px] flex-1 overflow-hidden">
         {filtered.length === 0 ? (
           <div className="absolute inset-0 flex items-center justify-center bg-muted/10">
             <div className="rounded-md border border-border bg-card px-5 py-4 text-center shadow-sm">

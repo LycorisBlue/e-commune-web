@@ -81,7 +81,7 @@ export function DashboardFilters({
     <div className="flex flex-col gap-2">
       {/* Ligne 1 : périodes + agent */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-sm bg-muted p-0.5">
+        <div className="flex max-w-full flex-wrap gap-1 rounded-sm bg-muted p-0.5">
           {PERIODE_OPTIONS.map((opt) => {
             const isActive = periode === opt.id;
             return (
@@ -90,7 +90,7 @@ export function DashboardFilters({
                 type="button"
                 onClick={() => switchPeriode(opt.id)}
                 aria-pressed={isActive || undefined}
-                className={`inline-flex h-7 items-center rounded-[3px] px-3 text-xs transition-colors ${
+                className={`inline-flex h-7 flex-1 items-center justify-center rounded-[3px] px-2.5 text-xs transition-colors sm:flex-none sm:px-3 ${
                   isActive
                     ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)]"
                     : "font-medium text-muted-foreground hover:text-foreground"
@@ -103,9 +103,9 @@ export function DashboardFilters({
         </div>
 
         {periode !== "personnalise" && (
-          <span className="flex items-center gap-1.5 rounded-sm border border-border px-2.5 py-1 text-[11px] text-muted-foreground">
+          <span className="flex max-w-full items-center gap-1.5 rounded-sm border border-border px-2.5 py-1 text-[11px] text-muted-foreground">
             <Calendar className="size-3" aria-hidden="true" />
-            {from === to ? from : `${from} → ${to}`}
+            <span className="truncate">{from === to ? from : `${from} → ${to}`}</span>
           </span>
         )}
 
@@ -120,8 +120,8 @@ export function DashboardFilters({
 
       {/* Ligne 2 : plage personnalisée */}
       {periode === "personnalise" && (
-        <div className="flex flex-wrap items-end gap-3 rounded-sm border border-border bg-muted/30 px-4 py-3">
-          <div className="flex flex-col gap-1">
+        <div className="grid gap-3 rounded-sm border border-border bg-muted/30 px-3 py-3 sm:flex sm:flex-wrap sm:items-end sm:px-4">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="db-from" className="text-[11px] font-medium text-muted-foreground">
               Date de début
             </label>
@@ -132,11 +132,11 @@ export function DashboardFilters({
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="h-8 pl-8 w-40"
+                className="h-8 w-full pl-8 sm:w-40"
               />
             </div>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="db-to" className="text-[11px] font-medium text-muted-foreground">
               Date de fin
             </label>
@@ -147,7 +147,7 @@ export function DashboardFilters({
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="h-8 pl-8 w-40"
+                className="h-8 w-full pl-8 sm:w-40"
               />
             </div>
           </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BellIcon } from "lucide-react";
+import { BellIcon, MenuIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/models/user";
 import { ROUTES } from "@/lib/routes";
 
@@ -12,14 +13,28 @@ import { UserMenu } from "./user-menu";
 interface AppHeaderProps {
   user: User;
   nbAlertes?: number;
+  onMenuClick?: () => void;
 }
 
-export function AppHeader({ user, nbAlertes = 0 }: AppHeaderProps) {
+export function AppHeader({ user, nbAlertes = 0, onMenuClick }: AppHeaderProps) {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-card px-6">
-      <HeaderBreadcrumb />
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4 lg:gap-4 lg:px-6">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="lg:hidden"
+        aria-label="Ouvrir la navigation"
+        onClick={onMenuClick}
+      >
+        <MenuIcon data-icon="inline-start" />
+      </Button>
 
-      <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+      <div className="min-w-0 flex-1">
+        <HeaderBreadcrumb />
+      </div>
+
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground sm:gap-2 lg:gap-3">
         <SearchPalette />
 
         <ThemeToggle />
@@ -49,7 +64,7 @@ export function AppHeader({ user, nbAlertes = 0 }: AppHeaderProps) {
           )}
         </Link>
 
-        <div className="h-6 w-px bg-border" aria-hidden="true" />
+        <div className="hidden h-6 w-px bg-border sm:block" aria-hidden="true" />
 
         <UserMenu user={user} />
       </div>

@@ -151,7 +151,7 @@
   /* Titres de page en serif éditorial (Spectral) — signature « Le registre » */
   h1 {
     font-family: var(--font-display), Georgia, "Times New Roman", serif;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 }
 
@@ -160,6 +160,40 @@
 .font-mono,
 [data-slot="table-cell"] .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+.dashboard-main > .p-6 {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.dashboard-main h1,
+.dashboard-main [class*="tracking-tight"] {
+  letter-spacing: 0;
+}
+
+.dashboard-main [data-slot="card"] {
+  max-width: 100%;
+}
+
+.dashboard-main [data-slot="table-container"] {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .dashboard-main [data-slot="card-header"] {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .dashboard-main [data-slot="card-header"].flex-row,
+  .dashboard-main [data-slot="card-header"].flex {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-main [data-slot="card-content"] {
+    min-width: 0;
+  }
 }
 
 @media print {

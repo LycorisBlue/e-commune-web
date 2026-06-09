@@ -33,7 +33,7 @@ export function HeaderBreadcrumb() {
   return (
     <nav
       aria-label="Fil d'Ariane"
-      className="flex flex-1 items-center gap-2 text-[13px]"
+      className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] sm:gap-2 sm:text-[13px]"
     >
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
@@ -48,8 +48,8 @@ export function HeaderBreadcrumb() {
             <span
               className={
                 last
-                  ? "font-semibold text-foreground"
-                  : "font-medium text-muted-foreground"
+                  ? "truncate font-semibold text-foreground"
+                  : "hidden font-medium text-muted-foreground sm:inline"
               }
             >
               {c}
